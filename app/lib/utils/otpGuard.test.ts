@@ -82,3 +82,35 @@ describe("resetOtpAttempts", () => {
     expect(() => g.resetOtpAttempts("nobody@x.com")).not.toThrow();
   });
 });
+
+describe("reserveOtpIssue", () => {
+  beforeEach(() => {
+    delete (globalThis as { __otpIssues?: unknown }).__otpIssues;
+  });
+
+  it("should allow MAX_OTP_ISSUES codes per hour, then refuse", async () => {
+    vi.resetModules();
+    const fresh = await import("./otpGuard");
+    for (let i = 0; i < fresh.MAX_OTP_ISSUES; i++) expect(fresh.reserveOtpIssue("a@x.com")).toBe(true);
+    expect(fresh.reserveOtpIssue("A@X.com")).toBe(false);
+    // Other emails are counted separately.
+    expect(fresh.reserveOtpIssue("b@x.com")).toBe(true);
+  });
+
+  it("should allow codes again after the hour has passed", async () => {
+    vi.resetModules();
+    const fresh = await import("./otpGuard");
+    for (let i = 0; i < fresh.MAX_OTP_ISSUES; i++) fresh.reserveOtpIssue("a@x.com");
+    expect(fresh.reserveOtpIssue("a@x.com")).toBe(false);
+    vi.setSystemTime(NOW + 60 * 60 * 1000);
+    expect(fresh.reserveOtpIssue("a@x.com")).toBe(true);
+  });
+
+  it("should not be reset by a correct code or a new attempt window", async () => {
+    vi.resetModules();
+    const fresh = await import("./otpGuard");
+    for (let i = 0; i < fresh.MAX_OTP_ISSUES; i++) fresh.reserveOtpIssue("a@x.com");
+    fresh.resetOtpAttempts("a@x.com");
+    expect(fresh.reserveOtpIssue("a@x.com")).toBe(false);
+  });
+});

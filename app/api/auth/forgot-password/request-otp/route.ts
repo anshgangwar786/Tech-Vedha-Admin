@@ -3,7 +3,7 @@ import prisma from "@/app/lib/config/db";
 import { NextRequest, NextResponse } from "next/server";
 import { sendOTP } from "@/app/lib/config/email";
 import { errorFields } from "@/app/lib/utils/errorFields";
-import { hashOtp, resetOtpAttempts } from "@/app/lib/utils/otpGuard";
+import { hashOtp, reserveOtpIssue, resetOtpAttempts } from "@/app/lib/utils/otpGuard";
 
 export async function POST(req: NextRequest) {
     try {
@@ -56,7 +56,8 @@ export async function POST(req: NextRequest) {
             },
             select: { id: true },
         });
-        if (recentOtp) {
+        // Hourly cap on new codes (otpGuard.ts): each code brings fresh guesses.
+        if (recentOtp || !reserveOtpIssue(email)) {
             return NextResponse.json({
                 success: true,
                 message: "If the email exists, an OTP has been sent."
@@ -121,9 +122,10 @@ export async function POST(req: NextRequest) {
         }
 
 
+        // Same reply as for an unknown email, so this can't reveal accounts.
         return NextResponse.json({
             success: true,
-            message: "OTP sent to your email",
+            message: "If the email exists, an OTP has been sent.",
         });
     } catch (error) {
         console.error("Request OTP error:", error);
