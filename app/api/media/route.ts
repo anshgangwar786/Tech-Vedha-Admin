@@ -115,16 +115,24 @@ export async function POST(req: NextRequest) {
     const format = ALLOWED_MEDIA_TYPES[file.type];
     const resourceType = file.type.startsWith("image/") ? "image" : "raw";
 
-    await prisma.mediaAsset.create({
-      data: {
-        key: safeFilename,
-        filename: file.name.slice(0, 191), // media_assets.filename is VARCHAR(191)
-        format,
-        resourceType,
-        bytes: file.size,
-        url,
-      },
-    });
+    try {
+      await prisma.mediaAsset.create({
+        data: {
+          key: safeFilename,
+          filename: file.name.slice(0, 191), // media_assets.filename is VARCHAR(191)
+          format,
+          resourceType,
+          bytes: file.size,
+          url,
+        },
+      });
+    } catch (dbError) {
+      // Not in the library means it can't be deleted from the UI: remove the file again.
+      await removeFromFolder(mediaFolder(), [safeFilename]).catch((cleanupError) =>
+        console.error("Media upload cleanup failed:", cleanupError),
+      );
+      throw dbError;
+    }
     await revalidateHomepageMedia(file.name);
 
     return NextResponse.json(
