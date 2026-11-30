@@ -1,4 +1,5 @@
 import prisma from "@/app/lib/config/db";
+import { errorFields } from "@/app/lib/utils/errorFields";
 import { withMongoId } from "@/app/lib/utils/serialize";
 import { requirePermission } from "@/app/lib/utils/authorization";
 import { PERMISSIONS, CONTENT_PERMISSIONS } from "@/app/lib/constants/permissions";
@@ -48,7 +49,7 @@ export async function GET(
   } catch (error) {
     console.log("Error fetching service data", error);
     return NextResponse.json(
-      { message: "Internal Server Error-fetching service data", error: error },
+      { message: "Internal Server Error-fetching service data", error: process.env.NODE_ENV === "development" ? errorFields(error).message : undefined },
       { status: 500 }
     );
   }
@@ -127,7 +128,7 @@ export async function PUT(
     console.log("Error while editing service page");
     return NextResponse.json(
       { message: "Internal Server error-Editing service Page",
-        error:error
+        error: process.env.NODE_ENV === "development" ? errorFields(error).message : undefined
        },
       {
         status: 500,

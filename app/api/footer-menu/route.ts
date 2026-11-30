@@ -1,4 +1,5 @@
 import prisma from "@/app/lib/config/db";
+import { errorFields } from "@/app/lib/utils/errorFields";
 import { withMongoId } from "@/app/lib/utils/serialize";
 import { Prisma, FooterMenu } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
@@ -86,7 +87,7 @@ export async function GET(req: NextRequest) {
       {
         success: false,
         message: "Internal Server Error - Fetching footer menu",
-        error: error,
+        error: process.env.NODE_ENV === "development" ? errorFields(error).message : undefined,
       },
       { status: 500, headers: getCorsHeaders(req.headers.get('origin')) }
     );
@@ -177,7 +178,7 @@ export async function POST(req: NextRequest) {
       {
         success: false,
         message: "Internal Server Error - Saving footer menu",
-        error: error,
+        error: process.env.NODE_ENV === "development" ? errorFields(error).message : undefined,
       },
       { status: 500, headers: getCorsHeaders(req.headers.get('origin')) }
     );
@@ -268,7 +269,7 @@ export async function PUT(req: NextRequest) {
       {
         success: false,
         message: "Internal Server Error - Updating footer menu",
-        error: error,
+        error: process.env.NODE_ENV === "development" ? errorFields(error).message : undefined,
       },
       { status: 500, headers: getCorsHeaders(req.headers.get('origin')) }
     );

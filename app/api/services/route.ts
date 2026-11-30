@@ -1,4 +1,5 @@
 import prisma from "@/app/lib/config/db";
+import { errorFields } from "@/app/lib/utils/errorFields";
 import { intParam } from "@/app/lib/utils/pagination";
 import { withMongoId, withMongoIds } from "@/app/lib/utils/serialize";
 import { NextRequest, NextResponse } from "next/server";
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         message: "Internal Server Error-Adding Service",
-        error: error,
+        error: process.env.NODE_ENV === "development" ? errorFields(error).message : undefined,
       },
       {
         status: 500,
