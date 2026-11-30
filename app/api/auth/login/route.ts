@@ -25,11 +25,14 @@ export async function POST(req: NextRequest) {
   }
   let attempt: LoginAttempt | null = null;
   try {
-    const { email, username, password } = await req.json();
+    // Malformed JSON or non-string fields are a bad request, not a server error.
+    const body = await req.json().catch(() => null);
+    const { email, username, password } = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    const badType = (v: unknown) => v !== undefined && v !== null && v !== "" && typeof v !== "string";
 
     // A non-string password would make bcrypt throw (500) for existing
     // accounts only, so it is rejected here like a missing one.
-    if (!password || typeof password !== "string" || (!email && !username)) {
+    if (!password || typeof password !== "string" || (!email && !username) || badType(email) || badType(username)) {
       return NextResponse.json(
         {
           message:
@@ -54,7 +57,7 @@ export async function POST(req: NextRequest) {
     // Fetch WITH password (needed for bcrypt comparison); never returned to client
     // Emails are stored lowercased (signup/users routes) — match that here.
     const user = await prisma.user.findUnique({
-      where: email ? { email: String(email).toLowerCase().trim() } : { username },
+      where: email ? { email: String(email).toLowerCase().trim() } : { username: String(username) },
     });
 
     // Same response for unknown account and wrong password, so the login form

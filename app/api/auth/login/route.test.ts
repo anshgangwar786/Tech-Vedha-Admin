@@ -102,9 +102,14 @@ describe("POST /api/auth/login", () => {
     expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
   });
 
-  it("should return 500 for malformed JSON", async () => {
+  it("should return 400 for malformed JSON", async () => {
     const res = await login("{not json");
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(400);
+  });
+
+  it("should return 400 when username or email is not a string", async () => {
+    expect((await login(JSON.stringify({ username: ["a"], password: "x" }))).status).toBe(400);
+    expect((await login(JSON.stringify({ email: { contains: "a" }, password: "x" }))).status).toBe(400);
   });
 
   it("should rate-limit with 429 and Retry-After after 5 failed attempts", async () => {

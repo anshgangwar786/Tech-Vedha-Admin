@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { errorFields } from "@/app/lib/utils/errorFields";
+import { validatePassword } from "@/app/lib/validation/forms";
 
 export async function POST(req: NextRequest) {
     try {
@@ -19,12 +20,13 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        // Password validation
-        if (newPassword.length < 8) {
+        // Same rules as everywhere else (type, 8 min, bcrypt's 72-byte max).
+        const passwordError = validatePassword(newPassword);
+        if (passwordError || typeof email !== "string") {
             return NextResponse.json(
                 {
                     success: false,
-                    message: "Password must be at least 8 characters",
+                    message: passwordError ?? "Please provide a valid email address",
                 },
                 { status: 400 }
             );
