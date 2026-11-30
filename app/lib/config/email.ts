@@ -34,7 +34,8 @@ async function sendMail({
   if (!SMTP_USER || !SMTP_PASSWORD) {
     throw new Error("SMTP_USER and SMTP_PASSWORD are required in environment variables");
   }
-  return transporter.sendMail({ from: SMTP_FROM, to, cc, subject, html });
+  // Subjects carry visitor input (lead names): never let a line break into a header.
+  return transporter.sendMail({ from: SMTP_FROM, to, cc, subject: subject.replace(/[\r\n]+/g, " "), html });
 }
 
 const escapeHtml = (s: unknown) =>
