@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,6 +66,8 @@ export default function PackagesPage() {
   const [blocks, setBlocks] = useState<PackageBlock[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  // The list filters once typing pauses, not on every keystroke
+  const [debouncedSearch] = useDebouncedValue(searchTerm);
   const [statusFilter, setStatusFilter] = useState<string>("");
   /** Slug of the block whose visibility is mid-flight, to disable its switch */
   /** Slug being duplicated, so the row's menu can show progress */
@@ -195,7 +198,7 @@ export default function PackagesPage() {
 
   const filteredBlocks = blocks.filter((block) => {
     const haystack = `${block.title ?? ""} ${block.slug} ${(block.targetPages ?? []).join(" ")}`;
-    const matchesSearch = haystack.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = haystack.toLowerCase().includes(debouncedSearch.toLowerCase());
     const matchesStatus = !statusFilter || block.status === statusFilter;
     return matchesSearch && matchesStatus;
   });

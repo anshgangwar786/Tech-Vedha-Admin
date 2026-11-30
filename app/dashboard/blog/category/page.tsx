@@ -3,6 +3,7 @@
 
 import { useState, useEffect, ChangeEvent } from "react";
 import { Input } from "@/components/ui/input";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, tableWrapCell } from "@/components/ui/table";
 import { Trash2 } from "lucide-react";
@@ -55,6 +56,8 @@ export default function CategoryPage() {
   });
   const [autoGenerateSlug, setAutoGenerateSlug] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  // The list filters once typing pauses (the Search button applies it at once)
+  const [debouncedSearch, flushSearch] = useDebouncedValue(searchTerm);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 20;
@@ -243,11 +246,11 @@ export default function CategoryPage() {
   const topLevelCategories = allCategories.filter((cat) => !cat.parentCategory);
 
   // Search filters within the current server page
-  const paginatedCategories = searchTerm
+  const paginatedCategories = debouncedSearch
     ? categories.filter(
       (cat) =>
-        cat.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        cat.slug.toLowerCase().includes(searchTerm.toLowerCase())
+        cat.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
+        cat.slug.toLowerCase().includes(debouncedSearch.toLowerCase())
     )
     : categories;
 
@@ -419,6 +422,12 @@ export default function CategoryPage() {
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        flushSearch();
+                      }
+                    }}
                     placeholder="Search categories..."
                     className="flex-1"
                   />
@@ -426,6 +435,7 @@ export default function CategoryPage() {
                     type="button"
                     variant="outline"
                     className=""
+                    onClick={flushSearch}
                   >
                     Search Categories
                   </Button>

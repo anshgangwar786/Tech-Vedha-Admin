@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Edit, Plus, Trash2, Search, View, ChevronLeft, ChevronRight, Phone, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
   Select,
   SelectContent,
@@ -81,6 +82,8 @@ export default function LeadsPage() {
     "all" | "new" | "contacted" | "converted" | "lost"
   >("all");
   const [search, setSearch] = useState("");
+  // The table filters once typing pauses, not on every keystroke
+  const [debouncedSearch] = useDebouncedValue(search);
   const [sourceFilter, setSourceFilter] = useState("all");
   const [sources, setSources] = useState<SourceOption[]>([]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -159,8 +162,8 @@ export default function LeadsPage() {
     }
 
     // Apply search filter
-    if (search.trim()) {
-      const searchLower = search.toLowerCase();
+    if (debouncedSearch.trim()) {
+      const searchLower = debouncedSearch.toLowerCase();
       filtered = filtered.filter(
         (lead) =>
           lead.name.toLowerCase().includes(searchLower) ||
@@ -176,7 +179,7 @@ export default function LeadsPage() {
 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- filtered list is state that fetchLeads also sets; kept as-is to avoid a behaviour change
     setFilteredLeads(filtered);
-  }, [leads, status, search]);
+  }, [leads, status, debouncedSearch]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -651,7 +654,7 @@ export default function LeadsPage() {
               ) : (
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    {search || status !== "all" || sourceFilter !== "all"
+                    {debouncedSearch || status !== "all" || sourceFilter !== "all"
                       ? "No leads found matching your filters"
                       : "No leads found"}
                   </TableCell>
@@ -772,7 +775,7 @@ export default function LeadsPage() {
         {!loading && filteredLeads.length > 0 && (
           <div className="text-sm text-muted-foreground">
             Showing {filteredLeads.length} of {pagination.totalCount} leads
-            {search && " (filtered by search)"}
+            {debouncedSearch && " (filtered by search)"}
           </div>
         )}
       </div>

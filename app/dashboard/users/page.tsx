@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import { Search, ChevronLeft, ChevronRight, ArrowUpDown, UserPlus, Eye, EyeOff, Trash2 } from "lucide-react";
 import { deleteUser, getUserTransferInfo, type UserTransferInfo } from "@/lib/apiCallingUser";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,6 +87,10 @@ export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  // The list follows the search box once typing pauses (Enter / Apply Filters apply it at once)
+  const [debouncedSearch, flushSearch] = useDebouncedValue(search.trim());
+  // Only the newest request may update the table, so a slow earlier search can't overwrite it
+  const fetchRequest = useRef(0);
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [pagination, setPagination] = useState<PaginationInfo>({
@@ -169,6 +174,7 @@ export default function UsersPage() {
   });
 
   const fetchUsers = async (page: number = 1) => {
+    const requestId = ++fetchRequest.current;
     try {
       setLoading(true);
       const params = new URLSearchParams({
@@ -176,8 +182,8 @@ export default function UsersPage() {
         limit: pagination.limit.toString(),
       });
 
-      if (search.trim()) {
-        params.append("search", search.trim());
+      if (debouncedSearch) {
+        params.append("search", debouncedSearch);
       }
 
       if (sortBy) {
@@ -192,7 +198,7 @@ export default function UsersPage() {
         withCredentials: true,
       });
       const data = await res.data;
-      console.log(data);
+      if (requestId !== fetchRequest.current) return;
       if (data.success && data.users) {
         setUsers(data.users);
         if (data.pagination) {
@@ -205,13 +211,14 @@ export default function UsersPage() {
         });
       }
     } catch (error) {
+      if (requestId !== fetchRequest.current) return;
       console.error("Error fetching users:", error);
       toast.error("Failed to load users", {
         closeButton: true,
         className: "!bg-transparent !text-foreground",
       });
     } finally {
-      setLoading(false);
+      if (requestId === fetchRequest.current) setLoading(false);
     }
   };
 
@@ -244,23 +251,27 @@ export default function UsersPage() {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount/dependency change; the fetcher sets state
-    fetchUsers(1);
     listRoles({ assignable: true }).then((res) => {
       if (res.success && res.roles) {
         setAssignableRoles(res.roles);
         setRolesSeeded(res.seeded !== false);
       }
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    // Reset to page 1 when search or sort changes
+    // Loads page 1 on mount, and again when the (debounced) search or sort changes
     // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount/dependency change; the fetcher sets state
     fetchUsers(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, sortBy, sortOrder]);
+  }, [debouncedSearch, sortBy, sortOrder]);
+
+  /** Enter / Apply Filters: use the typed search now instead of waiting for the pause. */
+  const applySearchNow = () => {
+    // A new term reloads through the effect above; an unchanged one just refreshes
+    if (search.trim() !== debouncedSearch) flushSearch();
+    else fetchUsers(1);
+  };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -322,7 +333,7 @@ export default function UsersPage() {
 
   const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      fetchUsers(1);
+      applySearchNow();
     }
   };
 
@@ -370,8 +381,8 @@ export default function UsersPage() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                onKeyPress={handleSearchKeyPress}
-                placeholder="Search users by username or email... (Press Enter)"
+                onKeyDown={handleSearchKeyPress}
+                placeholder="Search users by username or email..."
                 className="pl-10 w-full"
               />
             </div>
@@ -414,7 +425,7 @@ export default function UsersPage() {
 
             {/* Apply Search Button */}
             <Button
-              onClick={() => fetchUsers(1)}
+              onClick={applySearchNow}
               className="cursor-pointer whitespace-nowrap"
             >
               Apply Filters
@@ -527,7 +538,7 @@ export default function UsersPage() {
                     colSpan={6}
                     className="text-center py-8 text-muted-foreground"
                   >
-                    {search
+                    {debouncedSearch
                       ? "No users found matching your search"
                       : "No users found"}
                   </TableCell>
@@ -622,7 +633,7 @@ export default function UsersPage() {
           {!loading && users.length > 0 && (
             <div className="mt-4 text-sm text-muted-foreground">
               Showing {users.length} of {pagination.totalCount} users
-              {search && " (filtered by search)"}
+              {debouncedSearch && " (filtered by search)"}
             </div>
           )}
         </div>

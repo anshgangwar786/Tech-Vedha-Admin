@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Trash2, FilePenLine, RefreshCw } from 'lucide-react';
 import {getPosts, deletePost} from "@/lib/apiCalling"
 import { getUsers } from "@/lib/apiCallingProfile";
@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, tableWrapCell } from "@/components/ui/table";
 import axios from "axios";
 import { revalidateTags } from "@/lib/revalidateClient";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 
 interface Author {
   _id: string;
@@ -52,6 +53,10 @@ export default function BlogPage() {
     totalPages: 1,
   });
   const [searchTerm, setSearchTerm] = useState("");
+  // Posts reload once typing pauses (Enter / Apply Filters apply it at once)
+  const [debouncedSearch, flushSearch] = useDebouncedValue(searchTerm.trim());
+  // Only the newest request may update the table, so a slow earlier search can't overwrite it
+  const fetchRequest = useRef(0);
   const [statusFilter, setStatusFilter] = useState<string>("");
   const [authorFilter, setAuthorFilter] = useState<string>("all");
   const [users, setUsers] = useState<User[]>([]);
@@ -72,12 +77,13 @@ export default function BlogPage() {
   }, []);
 
   const fetchPosts = async () => {
+    const requestId = ++fetchRequest.current;
     try {
       setLoading(true);
 
       // Check if any filters are active
       const hasFilters = Boolean(
-        (searchTerm && searchTerm.trim() !== "") ||
+        debouncedSearch !== "" ||
         (statusFilter && statusFilter !== "") ||
         (authorFilter && authorFilter !== "all" && authorFilter.trim() !== "")
       );
@@ -91,7 +97,7 @@ export default function BlogPage() {
           limit: String(pagination.limit),
         });
         
-        if (searchTerm.trim()) params.set("search", searchTerm.trim());
+        if (debouncedSearch) params.set("search", debouncedSearch);
         if (statusFilter) params.set("status", statusFilter);
         if (authorFilter && authorFilter !== "all" && authorFilter.trim()) {
           params.set("author", authorFilter.trim());
@@ -110,6 +116,7 @@ export default function BlogPage() {
         );
       }
 
+      if (requestId !== fetchRequest.current) return;
       if (data?.success) {
         // Filter API returns data.data, getPosts returns data.posts
         setPosts((data.data || data.posts) as Post[] || []);
@@ -118,9 +125,10 @@ export default function BlogPage() {
         console.error("Failed to fetch posts:", data?.message);
       }
     } catch (error) {
+      if (requestId !== fetchRequest.current) return;
       console.error("Error fetching posts:", error);
     } finally {
-      setLoading(false);
+      if (requestId === fetchRequest.current) setLoading(false);
     }
   };
 
@@ -129,6 +137,22 @@ export default function BlogPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount/dependency change; the fetcher sets state
     fetchPosts();
   }, [pagination.page]);
+
+  /** Shows page 1 with the current search and filters. */
+  const reloadFromFirstPage = () => {
+    // Changing the page reloads through the effect above; on page 1 load directly
+    if (pagination.page !== 1) setPagination((prev) => ({ ...prev, page: 1 }));
+    else fetchPosts();
+  };
+
+  // Search as you type: a new (debounced) term goes back to page 1 and reloads
+  const lastSearch = useRef(debouncedSearch);
+  useEffect(() => {
+    if (lastSearch.current === debouncedSearch) return;
+    lastSearch.current = debouncedSearch;
+    reloadFromFirstPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
 
   const handleRevalidate = async (slug: string) => {
     await revalidateTags(["post-list", `post-${slug}`]);
@@ -152,8 +176,9 @@ export default function BlogPage() {
   };
 
   const applyFilters = () => {
-    setPagination((prev) => ({ ...prev, page: 1 }));
-    fetchPosts();
+    // A pending search term is applied now; the search effect then reloads from page 1
+    if (searchTerm.trim() !== debouncedSearch) flushSearch();
+    else reloadFromFirstPage();
   };
 
   const handleSearchKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -206,8 +231,8 @@ export default function BlogPage() {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyPress={handleSearchKeyPress}
-                placeholder="Search posts... (Press Enter)"
+                onKeyDown={handleSearchKeyPress}
+                placeholder="Search posts..."
                 className="w-full"
               />
             </div>
