@@ -13,6 +13,7 @@ import type { Prisma } from "@prisma/client";
 import prisma from "@/app/lib/config/db";
 import { sendLeadNotification } from "@/app/lib/config/email";
 import { hasSharedSecret, identityOverLimit, ipOverLimit, requestIp } from "@/app/lib/utils/leadThrottle";
+import { PAGE_LABEL, PAGE_URL_LABEL, pageLabel } from "@/utils/leadPage";
 import { normalizePhoneNumber, validateEmail, validatePersonName, validatePhoneNumber } from "@/utils/leadForm";
 
 export type EnquiryKind = "homepage" | "contact";
@@ -120,6 +121,8 @@ export async function handleEnquiry(req: NextRequest, kind: EnquiryKind) {
     timeframe: text(form, "timeframe", 60),
     message: text(form, "message", MESSAGE_MAX + 1),
     page: pagePath(form),
+    /** The page's own name from its breadcrumb ("App Development"); missing on pages without one. */
+    pageName: text(form, "pageName", 120),
   };
   const formSource =
     kind === "contact" && text(form, "origin", 20) === "popup" ? POPUP_LEAD_SOURCE : ENQUIRY_LEAD_SOURCES[kind];
@@ -151,7 +154,9 @@ export async function handleEnquiry(req: NextRequest, kind: EnquiryKind) {
     "City / country": v.city,
     Start: v.timeframe,
     Message: v.message,
-    Page: v.page,
+    // "Service page: App Development", plus the exact address it was on.
+    [PAGE_LABEL]: v.page ? pageLabel(v.page, v.pageName) : "",
+    [PAGE_URL_LABEL]: v.page,
   };
   const formData = Object.fromEntries(
     Object.entries(details).filter(([, value]) => value !== ""),

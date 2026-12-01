@@ -4,7 +4,11 @@ import { PERMISSIONS as P } from "@/app/lib/constants/permissions";
 import { JOIN_LEAD_SOURCE } from "@/utils/joinForm";
 
 const { prismaMock, requirePermissionMock, afterMock, sendLeadNotificationMock } = vi.hoisted(() => ({
-  prismaMock: { lead: { create: vi.fn(), count: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() } },
+  prismaMock: {
+    lead: { create: vi.fn(), count: vi.fn(), findMany: vi.fn(), groupBy: vi.fn() },
+    // Page filter list (leadPages in route.ts).
+    $queryRaw: vi.fn(async () => []),
+  },
   requirePermissionMock: vi.fn(),
   afterMock: vi.fn(),
   sendLeadNotificationMock: vi.fn(),
@@ -227,6 +231,7 @@ describe("GET /api/lead", () => {
           { leadSource: { contains: "testes" } },
           { formData: { path: '$."Company"', string_contains: "testes" } },
           { formData: { path: '$."Message"', string_contains: "testes" } },
+          { formData: { path: '$."Page"', string_contains: "testes" } },
         ],
       },
     ]);

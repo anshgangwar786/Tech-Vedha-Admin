@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Edit, Plus, Trash2, Search, View, ChevronLeft, ChevronRight, Phone, Mail } from "lucide-react";
+import { Edit, Plus, Trash2, Search, View, ChevronLeft, ChevronRight, Phone, Mail, MapPin } from "lucide-react";
+import { PAGE_LABEL, PAGE_URL_LABEL, leadPage } from "@/utils/leadPage";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
@@ -51,9 +52,11 @@ interface SourceOption {
   count: number;
 }
 
-/** First form answer as the lead's topic, and the remaining answers as "Label: value". */
+/** First form answer as the lead's topic, and the remaining answers as "Label: value" (the page has its own badge). */
 function splitFormData(formData: Lead["formData"]) {
-  const entries = Object.entries(formData ?? {}).filter(([, v]) => String(v ?? "").trim() !== "");
+  const entries = Object.entries(formData ?? {}).filter(
+    ([k, v]) => String(v ?? "").trim() !== "" && k !== PAGE_LABEL && k !== PAGE_URL_LABEL,
+  );
   const [first, ...rest] = entries;
   return {
     topic: first ? String(first[1]) : "",
@@ -86,6 +89,9 @@ export default function LeadsPage() {
   const [debouncedSearch] = useDebouncedValue(search);
   const [sourceFilter, setSourceFilter] = useState("all");
   const [sources, setSources] = useState<SourceOption[]>([]);
+  // Website page the lead was sent from ("Home page", "Service page: SEO").
+  const [pageFilter, setPageFilter] = useState("all");
+  const [pages, setPages] = useState<{ page: string; count: number }[]>([]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [pagination, setPagination] = useState<PaginationInfo>({
     currentPage: 1,
@@ -115,6 +121,9 @@ export default function LeadsPage() {
       if (sourceFilter !== "all") {
         params.append("source", sourceFilter);
       }
+      if (pageFilter !== "all") {
+        params.append("leadPage", pageFilter);
+      }
       // Searched on the server, across every lead (not only this page).
       if (debouncedSearch.trim()) {
         params.append("search", debouncedSearch.trim());
@@ -131,6 +140,9 @@ export default function LeadsPage() {
         }
         if (Array.isArray(data.sources)) {
           setSources(data.sources);
+        }
+        if (Array.isArray(data.pages)) {
+          setPages(data.pages);
         }
       } else {
         toast.error(data.message || "Failed to fetch leads", {
@@ -154,7 +166,7 @@ export default function LeadsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount/dependency change; the fetcher sets state
     fetchLeads(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, sourceFilter, debouncedSearch]);
+  }, [status, sourceFilter, pageFilter, debouncedSearch]);
 
   // The server applies every filter; the list on screen is exactly what it returned.
   useEffect(() => {
@@ -403,6 +415,21 @@ export default function LeadsPage() {
             </SelectContent>
           </Select>
 
+          <Select value={pageFilter} onValueChange={setPageFilter}>
+            <SelectTrigger className="w-full sm:w-[220px] rounded-lg border" title={pageFilter === "all" ? undefined : pageFilter}>
+              <SelectValue placeholder="All Pages" />
+            </SelectTrigger>
+            <SelectContent className="max-w-[min(90vw,420px)]">
+              <SelectItem value="all">All Pages</SelectItem>
+              {pages.map(({ page, count }) => (
+                <SelectItem key={page} value={page}>
+                  <span className="truncate">{page}</span>
+                  <span className="ml-1 text-muted-foreground">({count})</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           {canManage && (
           <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
             <DialogTrigger asChild>
@@ -485,6 +512,8 @@ export default function LeadsPage() {
                 filteredLeads.map((lead) => {
                   const { topic, topicLabel, details } = splitFormData(lead.formData);
                   const source = lead.leadSource || "Website";
+                  const page = leadPage(lead.formData);
+                  const pageUrl = String(lead.formData?.[PAGE_URL_LABEL] ?? lead.formData?.[PAGE_LABEL] ?? "");
                   const { day, time } = formatDateParts(lead.createdAt);
                   return (
                     <TableRow
@@ -546,6 +575,15 @@ export default function LeadsPage() {
                           >
                             {source}
                           </span>
+                          {page && (
+                            <span
+                              className="mt-1 inline-flex w-fit max-w-full items-center gap-1 rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand-link"
+                              title={pageUrl.startsWith("/") ? `Sent from ${pageUrl}` : page}
+                            >
+                              <MapPin className="h-3 w-3 shrink-0" />
+                              <span className="truncate">{page}</span>
+                            </span>
+                          )}
                         </div>
                       </TableCell>
 
@@ -635,7 +673,7 @@ export default function LeadsPage() {
               ) : (
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    {debouncedSearch || status !== "all" || sourceFilter !== "all"
+                    {debouncedSearch || status !== "all" || sourceFilter !== "all" || pageFilter !== "all"
                       ? "No leads found matching your filters"
                       : "No leads found"}
                   </TableCell>

@@ -10,6 +10,30 @@ import { PERMISSIONS } from "@/app/lib/constants/permissions";
 import { JOIN_LEAD_SOURCE } from "@/utils/joinForm";
 import { isJoinSource } from "@/app/lib/utils/leadSource";
 import { normalizePhoneNumber, validateLeadFields } from "@/utils/leadForm";
+import { PAGE_LABEL, pageLabel } from "@/utils/leadPage";
+
+/**
+ * Every website page leads came from, as readable flags ("Home page", "Service page: SEO") with their counts.
+ * `values` are the raw saved "Page" values behind each flag: older leads saved the bare path ("/").
+ */
+async function leadPages() {
+  const rows = await prisma.$queryRaw<{ page: string | null; count: bigint }[]>`
+    SELECT JSON_UNQUOTE(JSON_EXTRACT(form_data, '$."Page"')) AS page, COUNT(*) AS count
+    FROM leads
+    WHERE leadSource <> ${JOIN_LEAD_SOURCE} AND JSON_EXTRACT(form_data, '$."Page"') IS NOT NULL
+    GROUP BY page`;
+  const pages = new Map<string, { page: string; count: number; values: string[] }>();
+  for (const row of rows) {
+    const raw = String(row.page ?? "").trim();
+    if (!raw) continue;
+    const label = raw.startsWith("/") ? pageLabel(raw) : raw;
+    const entry = pages.get(label) ?? { page: label, count: 0, values: [] };
+    entry.count += Number(row.count);
+    entry.values.push(raw);
+    pages.set(label, entry);
+  }
+  return [...pages.values()].sort((a, b) => b.count - a.count);
+}
 
 export async function OPTIONS(req: NextRequest) {
   return NextResponse.json({}, { headers: getCorsHeaders(req) });
@@ -164,6 +188,18 @@ export async function GET(req: NextRequest) {
       query.AND = [{ leadSource: source }];
     }
 
+    // Website page the lead came from (Page filter in the dashboard), matching both its readable flag and any
+    // older leads that saved only the path.
+    const pageFilter = (searchParams.get("leadPage") ?? "").trim().slice(0, 200);
+    const pages = await leadPages();
+    if (pageFilter) {
+      const values = pages.find((p) => p.page === pageFilter)?.values ?? [pageFilter];
+      query.AND = [
+        ...(Array.isArray(query.AND) ? query.AND : query.AND ? [query.AND] : []),
+        { OR: values.map((value) => ({ formData: { path: `$."${PAGE_LABEL}"`, equals: value } })) },
+      ];
+    }
+
     // Search across every lead, not just the page on screen: name, email, phone, source, and the company and
     // message from the enquiry form. A phone typed with spaces or a country code ("+91 98765 43210") is matched
     // on its digits, as numbers are saved "+91 9876543210".
@@ -176,7 +212,7 @@ export async function GET(req: NextRequest) {
         { email: { contains: search } },
         { phoneNo: { contains: phoneTerm } },
         { leadSource: { contains: search } },
-        ...["Company", "Message"].map((field) => ({
+        ...["Company", "Message", PAGE_LABEL].map((field) => ({
           formData: { path: `$."${field}"`, string_contains: search },
         })),
       ];
@@ -219,6 +255,7 @@ export async function GET(req: NextRequest) {
         leadCount: total,
         leads: serializedLeads,
         sources,
+        pages: pages.map(({ page, count }) => ({ page, count })),
         pagination: {
           currentPage: page,
           totalPages,

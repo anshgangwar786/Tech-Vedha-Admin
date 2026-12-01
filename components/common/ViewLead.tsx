@@ -2,6 +2,7 @@
 
 import { Lead } from "@/app/types/lead";
 import { SERVICES_REQUESTED_LABEL } from "@/utils/leadForm";
+import { PAGE_LABEL, PAGE_URL_LABEL, leadPage } from "@/utils/leadPage";
 
 interface ViewLeadProps {
   lead: Lead;
@@ -9,7 +10,15 @@ interface ViewLeadProps {
 
 export default function ViewLead({ lead }: ViewLeadProps) {
   // Roles ticked on a service page — shown as chips, not in the generic list.
-  const { [SERVICES_REQUESTED_LABEL]: servicesValue, ...otherDetails } = lead.formData ?? {};
+  const {
+    [SERVICES_REQUESTED_LABEL]: servicesValue,
+    [PAGE_LABEL]: pageValue,
+    [PAGE_URL_LABEL]: pageUrlValue,
+    ...otherDetails
+  } = lead.formData ?? {};
+  // Website page the lead was sent from, shown up top next to the form it used.
+  const page = leadPage(lead.formData);
+  const pageUrl = String(pageUrlValue ?? (String(pageValue ?? "").startsWith("/") ? pageValue : "") ?? "");
   const services = String(servicesValue ?? "")
     .split(",")
     .map((s) => s.trim())
@@ -37,6 +46,7 @@ export default function ViewLead({ lead }: ViewLeadProps) {
       <div className="space-y-4">
         <Item label="Phone" value={lead.phoneNo} />
         <Item label="Submitted From" value={lead.leadSource || "-"} />
+        {page && <Item label="Page" value={pageUrl && pageUrl !== page ? `${page} (${pageUrl})` : page} />}
 
         <Item label="Status" value={lead.status} badge={true} />
 
