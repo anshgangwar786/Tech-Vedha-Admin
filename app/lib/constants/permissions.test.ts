@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_PERMISSIONS,
   GRANTABLE_PERMISSIONS,
+  MEDIA_UPLOAD_PERMISSIONS,
   PERMISSIONS,
   SYSTEM_ROLE_KEYS,
   isPermission,
@@ -63,6 +64,12 @@ describe("catalog invariants", () => {
     expect(admin.permissions).not.toContain(PERMISSIONS.ROLES_MANAGE);
     expect(admin.permissions).not.toContain(PERMISSIONS.PAGES_PUBLISH);
     expect(admin.permissions).toContain(PERMISSIONS.USERS_MANAGE);
+  });
+
+  it("should not let seo.manage alone upload media (MEDIA-13)", () => {
+    expect(MEDIA_UPLOAD_PERMISSIONS).not.toContain(PERMISSIONS.SEO_MANAGE);
+    expect(MEDIA_UPLOAD_PERMISSIONS).toContain(PERMISSIONS.MEDIA_MANAGE);
+    expect(MEDIA_UPLOAD_PERMISSIONS).toContain(PERMISSIONS.CONTENT_EDIT);
   });
 
   it("should give the Super Admin system role every permission", () => {

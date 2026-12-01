@@ -115,7 +115,11 @@ export default function LeadsPage() {
       if (sourceFilter !== "all") {
         params.append("source", sourceFilter);
       }
-      
+      // Searched on the server, across every lead (not only this page).
+      if (debouncedSearch.trim()) {
+        params.append("search", debouncedSearch.trim());
+      }
+
       const res = await fetch(`/api/lead?${params.toString()}`);
       const data = await res.json();
 
@@ -150,36 +154,13 @@ export default function LeadsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount/dependency change; the fetcher sets state
     fetchLeads(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, sourceFilter]);
+  }, [status, sourceFilter, debouncedSearch]);
 
-  // Filter leads based on search and status
+  // The server applies every filter; the list on screen is exactly what it returned.
   useEffect(() => {
-    let filtered = leads;
-
-    // Apply status filter
-    if (status !== "all") {
-      filtered = filtered.filter((lead) => lead.status === status);
-    }
-
-    // Apply search filter
-    if (debouncedSearch.trim()) {
-      const searchLower = debouncedSearch.toLowerCase();
-      filtered = filtered.filter(
-        (lead) =>
-          lead.name.toLowerCase().includes(searchLower) ||
-          lead.email.toLowerCase().includes(searchLower) ||
-          lead.phoneNo.toLowerCase().includes(searchLower) ||
-          (lead.leadSource &&
-            lead.leadSource.toLowerCase().includes(searchLower)) ||
-          Object.values(lead.formData ?? {}).some((v) =>
-            String(v).toLowerCase().includes(searchLower)
-          )
-      );
-    }
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- filtered list is state that fetchLeads also sets; kept as-is to avoid a behaviour change
-    setFilteredLeads(filtered);
-  }, [leads, status, debouncedSearch]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- filtered list is state that fetchLeads also sets
+    setFilteredLeads(leads);
+  }, [leads]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

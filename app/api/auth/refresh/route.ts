@@ -32,10 +32,10 @@ export async function POST(req: NextRequest) {
   // Re-read the user so a deleted account or changed role takes effect.
   const user = await prisma.user.findUnique({
     where: { id: decoded.id },
-    select: { id: true, username: true, role: true, password: true },
+    select: { id: true, username: true, role: true, password: true, sessionVersion: true },
   });
-  // A password change ends older sessions; never extend one.
-  if (!user || !tokenMatchesPassword(decoded, user.password)) {
+  // A password change or a logout ends older sessions; never extend one.
+  if (!user || !tokenMatchesPassword(decoded, user.password, user.sessionVersion)) {
     return NextResponse.json({ message: "Session expired" }, { status: 401 });
   }
 

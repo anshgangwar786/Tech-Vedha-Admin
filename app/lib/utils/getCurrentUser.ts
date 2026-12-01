@@ -49,11 +49,11 @@ export const getCurrentUser = async (req: NextRequest): Promise<CurrentUser | Ne
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
       // password is read only to check the token's pwv; it never leaves this function.
-      select: { ...userAccessSelect, password: true },
+      select: { ...userAccessSelect, password: true, sessionVersion: true },
     });
 
-    // A password change (reset, or set by an admin) ends every older session.
-    if (!user || !tokenMatchesPassword(decoded, user.password)) {
+    // A password change (reset, or set by an admin) or a logout ends every older session.
+    if (!user || !tokenMatchesPassword(decoded, user.password, user.sessionVersion)) {
       return NextResponse.json(
         {
           success: false,

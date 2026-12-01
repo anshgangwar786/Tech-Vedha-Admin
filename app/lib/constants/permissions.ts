@@ -68,6 +68,12 @@ export const CONTENT_PERMISSIONS: readonly Permission[] = [
   PERMISSIONS.SEO_MANAGE,
 ];
 
+// Uploading to the Media Library (POST /api/media): media.manage, or a permission whose editor has an image field
+// (pages, posts, services, packages). Not seo.manage: the SEO editor never uploads files.
+export const MEDIA_UPLOAD_PERMISSIONS: readonly Permission[] = CONTENT_PERMISSIONS.filter(
+  (p) => p !== PERMISSIONS.SEO_MANAGE,
+);
+
 export function isPermission(value: unknown): value is Permission {
   return typeof value === "string" && (ALL_PERMISSIONS as readonly string[]).includes(value);
 }

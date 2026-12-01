@@ -1,132 +1,85 @@
 import { randomInt } from "crypto";
 import prisma from "@/app/lib/config/db";
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { sendOTP } from "@/app/lib/config/email";
 import { errorFields } from "@/app/lib/utils/errorFields";
 import { hashOtp, reserveOtpIssue, resetOtpAttempts } from "@/app/lib/utils/otpGuard";
 
-export async function POST(req: NextRequest) {
+const GENERIC_REPLY = { success: true, message: "If the email exists, an OTP has been sent." };
+const RESEND_COOLDOWN_MS = 60 * 1000;
+
+/**
+ * Creates a code for an existing account and emails it. Runs after the reply has been sent (see POST), so a
+ * registered email answers as fast as an unknown one and its failures can't reveal that the account exists.
+ */
+async function issueOtp(email: string) {
     try {
-        const { email } = await req.json();
-
-        // validation
-        if (!email) {
-            return NextResponse.json({
-                success: false,
-                message: "Email is required"
-            }, { status: 400 })
-        }
-
-        // email fomrat validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(email)) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Please provide a valid email address",
-                },
-                { status: 400 }
-            );
-        }
-
-        // checking if user exists
-        const user = await prisma.user.findUnique({
-            where: { email: email.toLowerCase() },
-            select: { id: true },
-        });
-
-        // security: not revealing user exits or not
-        if (!user) {
-            return NextResponse.json({
-                success: true,
-                message: "If the email exists, an OTP has been sent."
-            })
-        }
-
         // Server-side resend cooldown. The UI waits 60s, but without this an
         // attacker could call the API directly to get a fresh code (and a fresh
-        // set of verify attempts) as often as they like. Respond with the same
-        // generic message so the cooldown doesn't reveal that the email exists.
-        const RESEND_COOLDOWN_MS = 60 * 1000;
+        // set of verify attempts) as often as they like.
         const recentOtp = await prisma.otp.findFirst({
             where: {
-                email: email.toLowerCase(),
+                email,
                 verified: false,
                 createdAt: { gt: new Date(Date.now() - RESEND_COOLDOWN_MS) },
             },
             select: { id: true },
         });
         // Hourly cap on new codes (otpGuard.ts): each code brings fresh guesses.
-        if (recentOtp || !reserveOtpIssue(email)) {
-            return NextResponse.json({
-                success: true,
-                message: "If the email exists, an OTP has been sent."
-            })
-        }
+        if (recentOtp || !reserveOtpIssue(email)) return;
 
-        // Generate 6-digit OTP
         const otpCode = randomInt(100000, 1000000).toString(); // CSPRNG, not Math.random
 
-        // Opportunistic cleanup of expired OTPs (replaces MongoDB TTL index)
-        await prisma.otp.deleteMany({
-            where: { expiresAt: { lt: new Date() } },
-        });
+        // Opportunistic cleanup of expired OTPs, then any unverified code for this email.
+        await prisma.otp.deleteMany({ where: { expiresAt: { lt: new Date() } } });
+        await prisma.otp.deleteMany({ where: { email, verified: false } });
 
-        // Delete any existing unverified OTPs for this email
-        await prisma.otp.deleteMany({
-            where: {
-                email: email.toLowerCase(),
-                verified: false,
-            },
-        });
-
-        // create new OTP (expires in 10 minutes);
-        const expiresAt = new Date();
-        expiresAt.setMinutes(expiresAt.getMinutes() + 10);
-
-        await prisma.otp.create({
-            data: {
-                email: email.toLowerCase(),
-                // Stored as an HMAC: reading the table doesn't reveal the code.
-                otp: hashOtp(email.toLowerCase(), otpCode),
-                expiresAt,
-                verified: false,
-            },
-        })
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        // Stored as an HMAC: reading the table doesn't reveal the code.
+        await prisma.otp.create({ data: { email, otp: hashOtp(email, otpCode), expiresAt, verified: false } });
 
         // A new code gets a fresh set of guesses (verify-otp → otpGuard.ts).
-        resetOtpAttempts(email.toLowerCase());
+        resetOtpAttempts(email);
 
-        // sending OTP to email
         try {
             await sendOTP(email, otpCode);
         } catch (error) {
-            console.error("Error sending email:", error);
+            console.error("Error sending OTP email:", error);
+            // No email went out: remove the code so the user can ask again straight away.
+            await prisma.otp.deleteMany({ where: { email, otp: hashOtp(email, otpCode) } });
+        }
+    } catch (error) {
+        console.error("Issue OTP error:", errorFields(error).message);
+    }
+}
 
-            // Delete the OTP record if email fails
-            await prisma.otp.deleteMany({
-                where: {
-                    email: email.toLowerCase(),
-                    otp: hashOtp(email.toLowerCase(), otpCode),
-                },
-            });
+export async function POST(req: NextRequest) {
+    try {
+        const body = await req.json().catch(() => null);
+        const email = body && typeof body === "object" && typeof body.email === "string" ? body.email.trim() : "";
 
+        if (!email) {
+            return NextResponse.json({ success: false, message: "Email is required" }, { status: 400 });
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (email.length > 191 || !emailRegex.test(email)) {
             return NextResponse.json(
-                {
-                    success: false,
-                    message: "Failed to send OTP email. Please try again later.",
-                    error: process.env.NODE_ENV === "development" ? errorFields(error).message : undefined,
-                },
-                { status: 500 }
+                { success: false, message: "Please provide a valid email address" },
+                { status: 400 }
             );
         }
 
-
-        // Same reply as for an unknown email, so this can't reveal accounts.
-        return NextResponse.json({
-            success: true,
-            message: "If the email exists, an OTP has been sent.",
+        const normalized = email.toLowerCase();
+        const user = await prisma.user.findUnique({
+            where: { email: normalized },
+            select: { id: true },
         });
+
+        // Known or unknown, the reply is the same and is sent after the same single lookup. The code is created
+        // and emailed afterwards, so the response time can't be used to discover which emails have accounts.
+        if (user) after(() => issueOtp(normalized));
+        return NextResponse.json(GENERIC_REPLY);
     } catch (error) {
         console.error("Request OTP error:", error);
         return NextResponse.json(
@@ -137,6 +90,5 @@ export async function POST(req: NextRequest) {
             },
             { status: 500 }
         );
-
     }
 }

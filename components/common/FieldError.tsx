@@ -9,4 +9,4 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 /** Leaves only what a phone number can contain while typing: digits, and "+", spaces, "-" for "+91 98765-43210". */
-export const cleanPhoneInput = (value: string) => value.replace(/[^\d+\s-]/g, "").slice(0, 16);
+export const cleanPhoneInput = (value: string) => value.replace(/[^\d+\s-]/g, "").slice(0, 20);

@@ -128,3 +128,18 @@ describe("issueSession", () => {
     expect(res.cookies.get("authToken")!.secure).toBe(true);
   });
 });
+
+describe("session version (logout)", () => {
+  const hash = "$2b$10$stored-hash";
+
+  it("should keep tokens issued before session versions valid at version 0", () => {
+    expect(passwordVersion(hash, 0)).toBe(passwordVersion(hash));
+    expect(tokenMatchesPassword({ pwv: passwordVersion(hash) }, hash, 0)).toBe(true);
+  });
+
+  it("should reject a token once the session version has been raised", () => {
+    const token = { pwv: passwordVersion(hash, 0) };
+    expect(tokenMatchesPassword(token, hash, 1)).toBe(false);
+    expect(tokenMatchesPassword({ pwv: passwordVersion(hash, 1) }, hash, 1)).toBe(true);
+  });
+});

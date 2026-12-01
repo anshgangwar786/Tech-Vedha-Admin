@@ -70,10 +70,9 @@ export async function GET(req: NextRequest) {
 
   try {
     const canLeads = hasPermission(user, PERMISSIONS.LEADS_VIEW);
-    // Tech Vedha has no worker applications and no JMT service pages (its service pages are site content),
-    // so those dashboard widgets are off.
+    // Tech Vedha has no worker applications, so that widget is off. Its services are site content
+    // (Service Catalogue), listed under Website pages.
     const canApplications = false;
-    const canServices = false;
     const canContent = hasPermission(user, PERMISSIONS.CONTENT_EDIT);
 
     const now = new Date();
@@ -93,8 +92,6 @@ export async function GET(req: NextRequest) {
       oldestEnquiry,
       recentApplications,
       oldestApplication,
-      serviceGroups,
-      recentServices,
       sitePages,
     ] = await Promise.all([
       canLeads || canApplications
@@ -136,14 +133,6 @@ export async function GET(req: NextRequest) {
             orderBy: { createdAt: "asc" },
           })
         : null,
-      canServices ? prisma.jmtServicePage.groupBy({ by: ["status"], _count: { _all: true } }) : null,
-      canServices
-        ? prisma.jmtServicePage.findMany({
-            select: { id: true, slug: true, title: true, status: true, updatedAt: true },
-            orderBy: { updatedAt: "desc" },
-            take: 4,
-          })
-        : null,
       canContent
         ? prisma.jmtSitePage.findMany({
             where: { key: { in: SITE_PAGES.map((page) => page.key) } },
@@ -178,9 +167,6 @@ export async function GET(req: NextRequest) {
         trades.set(trade, (trades.get(trade) ?? 0) + 1);
       }
     }
-
-    const servicesCount = (status: "published" | "draft") =>
-      serviceGroups?.find((group) => group.status === status)?._count._all ?? 0;
 
     const sitePageEdits = new Map(sitePages?.map((page) => [page.key, page.updatedAt]));
 
@@ -223,14 +209,6 @@ export async function GET(req: NextRequest) {
                 experience: answer(lead.formData, "Experience"),
                 location: answer(lead.formData, "District or town"),
               })),
-            }
-          : null,
-        services: canServices
-          ? {
-              total: servicesCount("published") + servicesCount("draft"),
-              published: servicesCount("published"),
-              draft: servicesCount("draft"),
-              recent: recentServices ?? [],
             }
           : null,
         pages: canContent

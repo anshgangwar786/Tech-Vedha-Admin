@@ -14,20 +14,24 @@ export interface SessionUser {
   role: string;
   /** The stored bcrypt hash — only its fingerprint goes into the token (see passwordVersion). */
   password: string;
+  /** Raised by every logout; see passwordVersion. Missing counts as 0. */
+  sessionVersion?: number;
 }
 
 /**
- * Short fingerprint of the stored password hash, carried in the token as `pwv`.
- * Any password change produces a new hash, so getCurrentUser and the refresh
- * route reject every session issued before it — no schema change needed.
+ * Short fingerprint of the stored password hash and the user's session version, carried in the token as `pwv`.
+ * A password change produces a new hash and a logout raises `sessionVersion` (api/auth/logout), so getCurrentUser
+ * and the refresh route reject every session issued before either. Version 0 fingerprints the hash alone, so
+ * sessions issued before `sessionVersion` existed stay valid until the user's first logout.
  */
-export function passwordVersion(passwordHash: string): string {
-  return createHash("sha256").update(passwordHash).digest("hex").slice(0, 16);
+export function passwordVersion(passwordHash: string, sessionVersion = 0): string {
+  const input = sessionVersion ? `${passwordHash}:${sessionVersion}` : passwordHash;
+  return createHash("sha256").update(input).digest("hex").slice(0, 16);
 }
 
-/** True when the token's `pwv` matches the user's current password hash. */
-export function tokenMatchesPassword(decoded: { pwv?: unknown }, passwordHash: string): boolean {
-  return typeof decoded.pwv === "string" && decoded.pwv === passwordVersion(passwordHash);
+/** True when the token's `pwv` matches the user's current password hash and session version. */
+export function tokenMatchesPassword(decoded: { pwv?: unknown }, passwordHash: string, sessionVersion = 0): boolean {
+  return typeof decoded.pwv === "string" && decoded.pwv === passwordVersion(passwordHash, sessionVersion);
 }
 
 /** Session start (ms epoch) of a verified token; tokens without one fall back to `iat`. */
@@ -49,7 +53,7 @@ export function issueSession(response: NextResponse, user: SessionUser, sessionS
   const ttlSeconds = Math.max(1, Math.floor(ttlMs / 1000));
 
   const token = jwt.sign(
-    { id: user.id, username: user.username, role: user.role, sessionStart, pwv: passwordVersion(user.password) },
+    { id: user.id, username: user.username, role: user.role, sessionStart, pwv: passwordVersion(user.password, user.sessionVersion ?? 0) },
     process.env.JWT_SECRET!,
     { expiresIn: ttlSeconds }
   );

@@ -6,6 +6,7 @@
 // mirror the phone/name checks in app/api/lead/route.ts.
 
 import { LEAD_FIELDS, type LeadField, type LeadFormState, type LeadFormValues } from "@/types/homepage";
+import { normalizePhone, validatePhone } from "@/utils/phone";
 
 export const LEAD_SOURCE = "Homepage — Request workers";
 
@@ -180,6 +181,17 @@ export function normalizeIndianMobile(input: string): string | null {
   return `+91 ${digits}`;
 }
 
+/**
+ * Phone number from India or abroad (utils/phone.ts): the website enquiries send the chosen country as
+ * `countryIso`; without one, "+<code> …" is checked against that country and a bare number as Indian.
+ */
+export function validatePhoneNumber(input: string, countryIso?: string | null): string | null {
+  return validatePhone(input, countryIso, { phoneRequired: PHONE_ERRORS.required });
+}
+
+/** A valid number in one stored format, "+91 9876543210" / "+44 7911123456"; null when it isn't valid. */
+export const normalizePhoneNumber = (input: string, countryIso?: string | null) => normalizePhone(input, countryIso);
+
 /** A person's name: 2–100 characters, letters (any script), spaces, . ' - only. */
 export function validatePersonName(input: string): string | null {
   const value = input.trim();
@@ -207,7 +219,7 @@ export function validateLeadFields(
   };
   check("name", validatePersonName);
   check("email", validateEmail);
-  check("phoneNo", validateIndianMobile);
+  check("phoneNo", (v) => validatePhoneNumber(v));
   return errors;
 }
 

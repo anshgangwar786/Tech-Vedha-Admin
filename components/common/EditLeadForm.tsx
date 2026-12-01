@@ -111,7 +111,7 @@ export default function EditLeadForm({ lead, onSave }: EditLeadFormProps) {
           id="phoneNo"
           type="tel"
           inputMode="tel"
-          maxLength={16}
+          maxLength={20}
           placeholder="98765 43210"
           value={form.phoneNo}
           onChange={(e) => handleChange("phoneNo", cleanPhoneInput(e.target.value))}

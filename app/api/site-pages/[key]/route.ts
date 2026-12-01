@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import prisma from "@/app/lib/config/db";
 import { syncSavedSitePage } from "@/app/lib/server/previewStore";
 import { hasPermission, requirePermission } from "@/app/lib/utils/authorization";
-import { PUBLISH_DENIED_MESSAGE, samePublishedPages } from "@/app/lib/server/servicePublishing";
+import { PUBLISH_DENIED_MESSAGE, sameLiveCatalogue } from "@/app/lib/server/servicePublishing";
 import { PERMISSIONS, CONTENT_PERMISSIONS } from "@/app/lib/constants/permissions";
 import {
   errorResponse,
@@ -15,6 +15,7 @@ import {
 import { pushContactSettings, withContactSettings } from "@/app/lib/server/contactSettingsSync";
 import { getSitePageDefinition } from "@/app/lib/content/site-pages";
 import { findFormatProblems } from "@/lib/sitePages/contactFormats";
+import { findUnsafeLinks } from "@/lib/sitePages/mergeContent";
 
 /** The Contact page shows the live email / phone / WhatsApp settings in its rows; other pages as saved. */
 const forEditor = (key: string, content: unknown) => (key === "contact" ? withContactSettings(content) : content);
@@ -62,6 +63,17 @@ export async function PUT(req: NextRequest, { params }: Context) {
     if (!body || typeof body.content !== "object" || body.content === null || Array.isArray(body.content)) {
       return NextResponse.json({ success: false, message: "content must be a JSON object" }, { status: 400 });
     }
+    // Links must be site paths, #anchors, https://, mailto: or tel: (a `javascript:` link would break the button).
+    const [badLink] = findUnsafeLinks(body.content);
+    if (badLink) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Links must start with /, #, https://, mailto: or tel: (${badLink.split(".").join(" → ")})`,
+        },
+        { status: 400 },
+      );
+    }
     // Never trust the client shape: unknown keys dropped, bad values and unsafe image URLs reverted.
     const content = normalizeSitePage(key, body.content) as Prisma.InputJsonValue;
     // Email / phone / WhatsApp fields must be usable as mailto: / tel: / wa.me links (same check as the editor).
@@ -72,10 +84,11 @@ export async function PUT(req: NextRequest, { params }: Context) {
         { status: 400 },
       );
     }
-    // Publishing a new service page (or taking a live one offline / renaming it) needs the publish permission.
+    // Changing what visitors see in the catalogue (publishing, taking offline, renaming or editing a live service)
+    // needs the publish permission. Draft services can be edited by anyone who may edit pages.
     if (key === "services" && !hasPermission(auth, PERMISSIONS.PAGES_PUBLISH)) {
       const current = await prisma.jmtSitePage.findUnique({ where: { key }, select: { content: true } });
-      if (!samePublishedPages(normalizeSitePage(key, current?.content ?? null), content)) {
+      if (!sameLiveCatalogue(normalizeSitePage(key, current?.content ?? null), content)) {
         return NextResponse.json({ success: false, message: PUBLISH_DENIED_MESSAGE }, { status: 403 });
       }
     }
@@ -114,7 +127,7 @@ export async function DELETE(req: NextRequest, { params }: Context) {
     // Resetting the catalogue would take every added service page offline.
     if (key === "services" && !hasPermission(auth, PERMISSIONS.PAGES_PUBLISH)) {
       const current = await prisma.jmtSitePage.findUnique({ where: { key }, select: { content: true } });
-      if (!samePublishedPages(normalizeSitePage(key, current?.content ?? null), normalizeSitePage(key, null))) {
+      if (!sameLiveCatalogue(normalizeSitePage(key, current?.content ?? null), normalizeSitePage(key, null))) {
         return NextResponse.json({ success: false, message: PUBLISH_DENIED_MESSAGE }, { status: 403 });
       }
     }

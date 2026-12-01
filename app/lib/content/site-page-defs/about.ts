@@ -169,7 +169,6 @@ export const ABOUT_PAGE = {
     "contact.whatsappValue": "WhatsApp line text",
     "contact.form.nameLabel": "Name box — label",
     "contact.form.phoneLabel": "Phone box — label",
-    "contact.form.phonePlaceholder": "Phone box — grey example text",
     "contact.form.emailLabel": "Email box — label",
     "contact.form.serviceLabel": "Service list — label",
     "contact.form.servicePlaceholder": "Service list — text before a choice is made",
@@ -177,7 +176,6 @@ export const ABOUT_PAGE = {
     "contact.form.messageLabel": "Message box — label",
     "contact.form.messagePlaceholder": "Message box — grey example text",
     "contact.form.submitLabel": "Send button text",
-    "contact.form.phonePrefill": "Already typed in the phone box",
     "contact.form.errorMessage": "Message when sending fails",
   },
   hints: {
@@ -217,7 +215,6 @@ export const ABOUT_PAGE = {
     "contact.whatsappValue": "Opens WhatsApp (the number is set in Site & Menus).",
     "contact.form": "Everything the enquiry form says, top to bottom.",
     "contact.form.serviceOptions": "One choice per line.",
-    "contact.form.phonePrefill": "Usually the country code, e.g. “+91 ”.",
     "contact.form.sent": "The pop-up shown after someone sends the form.",
     "contact.form.validation": "Shown under a box that was filled in wrong.",
     "contact.form.emailSubject": "Used only if the website can't send the form and opens the visitor's email app instead.",

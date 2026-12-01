@@ -212,4 +212,35 @@ describe("GET /api/lead", () => {
     prismaMock.lead.count.mockRejectedValue(new Error("db"));
     expect((await get()).status).toBe(500);
   });
+
+  it("should search every lead on the server, not just the page on screen", async () => {
+    await get("?search=testes&source=Website");
+
+    const where = prismaMock.lead.findMany.mock.calls[0][0].where;
+    expect(where.AND).toEqual([
+      { leadSource: "Website" },
+      {
+        OR: [
+          { name: { contains: "testes" } },
+          { email: { contains: "testes" } },
+          { phoneNo: { contains: "testes" } },
+          { leadSource: { contains: "testes" } },
+          { formData: { path: '$."Company"', string_contains: "testes" } },
+          { formData: { path: '$."Message"', string_contains: "testes" } },
+        ],
+      },
+    ]);
+    expect(prismaMock.lead.count).toHaveBeenCalledWith({ where });
+  });
+
+  it.each([
+    ["98765 43210", "9876543210"],
+    ["+91 98765 43210", "9876543210"],
+    ["98765", "98765"],
+  ])("should match the phone %j on its digits", async (term, digits) => {
+    await get(`?search=${encodeURIComponent(term)}`);
+
+    const { OR } = prismaMock.lead.findMany.mock.calls[0][0].where.AND[0];
+    expect(OR).toContainEqual({ phoneNo: { contains: digits } });
+  });
 });

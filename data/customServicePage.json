@@ -285,7 +285,7 @@
         }
       ],
       "showMore": "Show more stories",
-      "note": "Sample copy for review — replace with approved client stories, names and photos before launch.",
+      "note": "",
       "a11y": {
         "filtersLabel": "Filter stories by service"
       }
@@ -320,8 +320,8 @@
       "form": {
         "nameLabel": "Name",
         "phoneLabel": "Phone / WhatsApp",
-        "phonePrefill": "+91 ",
-        "phonePlaceholder": "+91 98765 43210",
+        "phoneCountryLabel": "Country code",
+        "phoneOtherLabel": "Other",
         "emailLabel": "Email",
         "serviceLabel": "Service",
         "servicePlaceholder": "Select a service",
@@ -341,10 +341,13 @@
           "nameTooLong": "Name is too long.",
           "nameNumbers": "Name can't contain numbers.",
           "nameLetters": "Use letters only.",
-          "phoneRequired": "Mobile number is required.",
+          "phoneRequired": "Phone number is required.",
           "phoneCharacters": "Use digits only.",
           "phoneLength": "Must be 10 digits.",
           "phoneStart": "Must start with 5, 6, 7, 8 or 9.",
+          "phoneCountryLength": "{country} numbers have {digits} digits.",
+          "phoneCountryInvalid": "Check the number for {country}.",
+          "phoneInternational": "Add the country code, e.g. +49 1512 3456789.",
           "emailRequired": "Email is required.",
           "emailTooLong": "Email is too long.",
           "emailSpaces": "Remove the spaces.",
@@ -355,6 +358,7 @@
           "textRequired": "{field} is required.",
           "textTooShort": "Enter at least 2 characters.",
           "textTooLong": "Keep it under {max} characters.",
+          "textLetters": "Use letters, not only numbers or symbols.",
           "serviceRequired": "Select at least one service.",
           "otherServiceName": "The service you need",
           "companyName": "Company",

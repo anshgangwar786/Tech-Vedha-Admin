@@ -287,7 +287,6 @@ const hints = (custom: boolean): Record<string, string> => ({
   "faq.helpText": "Clicking it opens a WhatsApp chat with you.",
   "contact.whatsappValue": "Text on the WhatsApp row (the number itself is set in Site & Menus).",
   "contact.form.serviceOptions": "The choices in the “Service” drop-down of this form.",
-  "contact.form.phonePrefill": "Already typed in the phone box when the form opens.",
   "contact.form.sent.icon": IMAGE_HINT,
 });
 

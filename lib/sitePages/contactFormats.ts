@@ -48,6 +48,22 @@ export function phoneError(raw: string, what = "phone number"): string | null {
   return null;
 }
 
+/**
+ * The one stored form of the WhatsApp number: digits only, country code included (e.g. 919876543210), as wa.me
+ * expects. A valid number typed with +, spaces or dashes is reduced to its digits; anything else (empty, or not a
+ * usable number) is returned trimmed but otherwise unchanged, so the format check can still reject it.
+ */
+export function canonicalWhatsApp(raw: unknown): string {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  return value && phoneError(value, "WhatsApp number") === null ? digitsOnly(value) : value;
+}
+
+/** A stored WhatsApp number as people read it: "+" and its digits ("" when empty). */
+export function displayWhatsApp(stored: string): string {
+  const digits = digitsOnly(stored);
+  return digits ? `+${digits}` : "";
+}
+
 /** Looks like a number rather than text (used for Speech-bubble rows, which may hold either). */
 const looksLikeNumber = (value: string) => /^\+?[\d\s().-]+$/.test(value.trim()) && /\d/.test(value);
 

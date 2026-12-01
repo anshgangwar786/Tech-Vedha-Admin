@@ -5,7 +5,8 @@
 // scripts need seo.scripts. Inline errors use the same checks as the API
 // (app/lib/content/seo.ts), so most mistakes show before saving.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useUnsavedChangesWarning } from "@/hooks/useUnsavedChangesWarning";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Braces, Code2, ExternalLink, RotateCcw, Tag, Trash2 } from "lucide-react";
@@ -30,9 +31,9 @@ import {
 
 /** Dashboard editor holding a page's meta title/description ("SEO" section). */
 function pageEditorUrl(scope: string): string {
-  if (scope === "/") return "/dashboard/homepage";
-  // Service editors are opened by id, which a scope doesn't carry: go to the list.
-  if (scope.startsWith("/service/")) return "/dashboard/services";
+  if (scope === "/") return "/dashboard/site-pages/home";
+  // Old-style service scopes ("/service/<slug>"): go to the Service Catalogue.
+  if (scope.startsWith("/service/")) return "/dashboard/site-pages/services";
   // Site pages: the key is the path without its slash (app/lib/content/site-pages.ts).
   return `/dashboard/site-pages${scope}`;
 }
@@ -122,12 +123,8 @@ export default function ScopeEditor({
 
   const dirty = JSON.stringify(draft) !== saved;
 
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
+  // Warn before leaving with unsaved edits (reload, closing the tab, or clicking a dashboard link).
+  useUnsavedChangesWarning(dirty);
 
   // Same checks as the API, live.
   const gtmError = useMemo(() => {

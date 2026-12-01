@@ -208,7 +208,7 @@ Enquiries → Leads
 │    fields: name, phone, email, service (repeatable), otherService, company, city, timeframe, message
 │    honeypot: tv_hp_ref  (web: components/ui/Honeypot.tsx) filled → fake success, not saved
 │    limits: 5 per IP / 10 min (per instance), 3 per email or phone / 10 min (MySQL)
-│    → leads row (leadSource "Homepage — Let's talk" / "Contact page — Start a project")
+│    → leads row (leadSource "Homepage — Let's talk" / "Contact page — Start a project" / "Start a project pop-up"; formData "Page" = path)
 │    → email to ADMIN_NOTIFY_EMAIL (cc NOTIFY_CC_EMAIL), waits at most 8 s
 ├─ replies: 200 ok → "sent" state; 400/429 → message shown; anything else → fallback
 └─ fallback (admin down, no ADMIN_API_URL or no secret) → visitor's email app opens, pre-filled

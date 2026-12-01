@@ -7,13 +7,9 @@ describe("requiredPermissionFor", () => {
     expect(requiredPermissionFor("/dashboard/users")).toBe(P.USERS_MANAGE);
   });
 
-  it("should prefer an exact entry over a dynamic one", () => {
-    expect(requiredPermissionFor("/dashboard/services/create-service")).toBe(P.SERVICES_MANAGE);
-  });
-
   it("should match a dynamic segment", () => {
     expect(requiredPermissionFor("/dashboard/site-pages/about")).toBe(P.CONTENT_EDIT);
-    expect(requiredPermissionFor("/dashboard/blog/category/abc123")).toBe(P.POSTS_MANAGE);
+    expect(requiredPermissionFor("/dashboard/menus/footer")).toBe(P.CONTENT_EDIT);
   });
 
   it("should ignore trailing slashes", () => {

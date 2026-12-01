@@ -200,8 +200,8 @@
       "companyLabel": "Company",
       "companyPlaceholder": "Business or brand name",
       "phoneLabel": "Phone / WhatsApp",
-      "phonePrefill": "+91 ",
-      "phonePlaceholder": "98765 43210",
+      "phoneCountryLabel": "Country code",
+      "phoneOtherLabel": "Other",
       "emailLabel": "Email",
       "emailPlaceholder": "you@company.com",
       "cityLabel": "City / country",
@@ -245,10 +245,13 @@
         "whatsappDetailsHeading": "Project details"
       },
       "validation": {
-        "phoneRequired": "Mobile number is required.",
+        "phoneRequired": "Phone number is required.",
         "phoneCharacters": "Use digits only.",
         "phoneLength": "Must be 10 digits.",
         "phoneStart": "Must start with 5, 6, 7, 8 or 9.",
+        "phoneCountryLength": "{country} numbers have {digits} digits.",
+        "phoneCountryInvalid": "Check the number for {country}.",
+        "phoneInternational": "Add the country code, e.g. +49 1512 3456789.",
         "emailRequired": "Email is required.",
         "emailTooLong": "Email is too long.",
         "emailSpaces": "Remove the spaces.",
@@ -264,6 +267,7 @@
         "textRequired": "{field} is required.",
         "textTooShort": "Enter at least 2 characters.",
         "textTooLong": "Keep it under {max} characters.",
+        "textLetters": "Use letters, not only numbers or symbols.",
         "serviceRequired": "Select at least one service.",
         "otherServiceName": "The service you need",
         "companyName": "Company",
@@ -1053,7 +1057,7 @@
         }
       ],
       "showMore": "Show more stories",
-      "note": "Sample copy for review — replace with approved client stories, names and photos before launch.",
+      "note": "",
       "a11y": {
         "filtersLabel": "Filter stories by service"
       }
@@ -1107,8 +1111,8 @@
       "form": {
         "nameLabel": "Name",
         "phoneLabel": "Phone / WhatsApp",
-        "phonePrefill": "+91 ",
-        "phonePlaceholder": "+91 98765 43210",
+        "phoneCountryLabel": "Country code",
+        "phoneOtherLabel": "Other",
         "emailLabel": "Email",
         "serviceLabel": "Service",
         "servicePlaceholder": "Select a service",
@@ -1128,10 +1132,13 @@
           "nameTooLong": "Name is too long.",
           "nameNumbers": "Name can't contain numbers.",
           "nameLetters": "Use letters only.",
-          "phoneRequired": "Mobile number is required.",
+          "phoneRequired": "Phone number is required.",
           "phoneCharacters": "Use digits only.",
           "phoneLength": "Must be 10 digits.",
           "phoneStart": "Must start with 5, 6, 7, 8 or 9.",
+          "phoneCountryLength": "{country} numbers have {digits} digits.",
+          "phoneCountryInvalid": "Check the number for {country}.",
+          "phoneInternational": "Add the country code, e.g. +49 1512 3456789.",
           "emailRequired": "Email is required.",
           "emailTooLong": "Email is too long.",
           "emailSpaces": "Remove the spaces.",
@@ -1142,6 +1149,7 @@
           "textRequired": "{field} is required.",
           "textTooShort": "Enter at least 2 characters.",
           "textTooLong": "Keep it under {max} characters.",
+          "textLetters": "Use letters, not only numbers or symbols.",
           "serviceRequired": "Select at least one service.",
           "otherServiceName": "The service you need",
           "companyName": "Company",
@@ -1615,8 +1623,8 @@
       "form": {
         "nameLabel": "Name",
         "phoneLabel": "Phone / WhatsApp",
-        "phonePrefill": "+91 ",
-        "phonePlaceholder": "+91 98765 43210",
+        "phoneCountryLabel": "Country code",
+        "phoneOtherLabel": "Other",
         "emailLabel": "Email",
         "serviceLabel": "Service",
         "servicePlaceholder": "Select a service",
@@ -1644,10 +1652,13 @@
           "closeLabel": "Close"
         },
         "validation": {
-          "phoneRequired": "Mobile number is required.",
+          "phoneRequired": "Phone number is required.",
           "phoneCharacters": "Use digits only.",
           "phoneLength": "Must be 10 digits.",
           "phoneStart": "Must start with 5, 6, 7, 8 or 9.",
+          "phoneCountryLength": "{country} numbers have {digits} digits.",
+          "phoneCountryInvalid": "Check the number for {country}.",
+          "phoneInternational": "Add the country code, e.g. +49 1512 3456789.",
           "emailRequired": "Email is required.",
           "emailTooLong": "Email is too long.",
           "emailSpaces": "Remove the spaces.",
@@ -1663,6 +1674,7 @@
           "textRequired": "{field} is required.",
           "textTooShort": "Enter at least 2 characters.",
           "textTooLong": "Keep it under {max} characters.",
+          "textLetters": "Use letters, not only numbers or symbols.",
           "serviceRequired": "Select at least one service.",
           "otherServiceName": "The service you need",
           "companyName": "Company",
@@ -1737,7 +1749,7 @@
           "highlight": false
         }
       ],
-      "phonePlaceholder": "+91 · number to add",
+      "phonePlaceholder": "",
       "promises": [
         "Plan before we build",
         "Security from day one",
@@ -1769,8 +1781,8 @@
       "companyLabel": "Company",
       "companyPlaceholder": "Business or brand name",
       "phoneLabel": "Phone / WhatsApp",
-      "phonePrefill": "+91 ",
-      "phonePlaceholder": "98765 43210",
+      "phoneCountryLabel": "Country code",
+      "phoneOtherLabel": "Other",
       "emailLabel": "Email",
       "emailPlaceholder": "you@company.com",
       "cityLabel": "City / country",
@@ -1819,16 +1831,20 @@
         "textRequired": "{field} is required.",
         "textTooShort": "Enter at least 2 characters.",
         "textTooLong": "Keep it under {max} characters.",
+        "textLetters": "Use letters, not only numbers or symbols.",
         "nameRequired": "Name is required.",
         "nameTooShort": "Enter at least 2 characters.",
         "nameTooLong": "Name is too long.",
         "nameNumbers": "Name can't contain numbers.",
         "nameLetters": "Use letters only.",
         "companyName": "Company",
-        "phoneRequired": "Mobile number is required.",
+        "phoneRequired": "Phone number is required.",
         "phoneCharacters": "Use digits only.",
         "phoneLength": "Must be 10 digits.",
         "phoneStart": "Must start with 5, 6, 7, 8 or 9.",
+        "phoneCountryLength": "{country} numbers have {digits} digits.",
+        "phoneCountryInvalid": "Check the number for {country}.",
+        "phoneInternational": "Add the country code, e.g. +49 1512 3456789.",
         "emailRequired": "Email is required.",
         "emailTooLong": "Email is too long.",
         "emailSpaces": "Remove the spaces.",
@@ -1929,12 +1945,12 @@
       },
       "mapPinBadge": "TV",
       "mapPinTitle": "Tech Vedha office",
-      "addressShort": "Connaught Place, New Delhi",
+      "addressShort": "",
       "directionsLabel": "Get directions",
-      "mapsQuery": "Connaught Place, New Delhi",
+      "mapsQuery": "",
       "officeLabel": "Our office",
       "city": "New Delhi, India",
-      "address": "2nd Floor, Sample Tower, Connaught Place, New Delhi 110001",
+      "address": "",
       "hours": "Mon–Sat · 10:00 AM – 7:00 PM IST",
       "whatsappLink": "Prefer WhatsApp? Message us anytime",
       "procurementTitle": "For procurement teams",
@@ -1945,15 +1961,15 @@
         },
         {
           "label": "GSTIN",
-          "value": "07AAAAA0000A0Z0"
+          "value": ""
         },
         {
           "label": "UDYAM / MSME",
-          "value": "UDYAM-DL-00-0000000"
+          "value": ""
         },
         {
           "label": "CIN",
-          "value": "U00000DL0000PTC000000"
+          "value": ""
         },
         {
           "label": "Certifications",
@@ -2565,7 +2581,7 @@
         }
       ],
       "showMore": "Show more stories",
-      "note": "Sample copy for review — replace with approved client stories, names and photos before launch.",
+      "note": "",
       "a11y": {
         "filtersLabel": "Filter stories by service"
       }
@@ -2616,8 +2632,8 @@
       "form": {
         "nameLabel": "Name",
         "phoneLabel": "Phone / WhatsApp",
-        "phonePrefill": "+91 ",
-        "phonePlaceholder": "+91 98765 43210",
+        "phoneCountryLabel": "Country code",
+        "phoneOtherLabel": "Other",
         "emailLabel": "Email",
         "serviceLabel": "Service",
         "servicePlaceholder": "Select a service",
@@ -2637,10 +2653,13 @@
           "nameTooLong": "Name is too long.",
           "nameNumbers": "Name can't contain numbers.",
           "nameLetters": "Use letters only.",
-          "phoneRequired": "Mobile number is required.",
+          "phoneRequired": "Phone number is required.",
           "phoneCharacters": "Use digits only.",
           "phoneLength": "Must be 10 digits.",
           "phoneStart": "Must start with 5, 6, 7, 8 or 9.",
+          "phoneCountryLength": "{country} numbers have {digits} digits.",
+          "phoneCountryInvalid": "Check the number for {country}.",
+          "phoneInternational": "Add the country code, e.g. +49 1512 3456789.",
           "emailRequired": "Email is required.",
           "emailTooLong": "Email is too long.",
           "emailSpaces": "Remove the spaces.",
@@ -2651,6 +2670,7 @@
           "textRequired": "{field} is required.",
           "textTooShort": "Enter at least 2 characters.",
           "textTooLong": "Keep it under {max} characters.",
+          "textLetters": "Use letters, not only numbers or symbols.",
           "serviceRequired": "Select at least one service.",
           "otherServiceName": "The service you need",
           "companyName": "Company",
@@ -3271,7 +3291,7 @@
         }
       ],
       "showMore": "Show more stories",
-      "note": "Sample copy for review — replace with approved client stories, names and photos before launch.",
+      "note": "",
       "a11y": {
         "filtersLabel": "Filter stories by service"
       }
@@ -3322,8 +3342,8 @@
       "form": {
         "nameLabel": "Name",
         "phoneLabel": "Phone / WhatsApp",
-        "phonePrefill": "+91 ",
-        "phonePlaceholder": "+91 98765 43210",
+        "phoneCountryLabel": "Country code",
+        "phoneOtherLabel": "Other",
         "emailLabel": "Email",
         "serviceLabel": "Service",
         "servicePlaceholder": "Select a service",
@@ -3343,10 +3363,13 @@
           "nameTooLong": "Name is too long.",
           "nameNumbers": "Name can't contain numbers.",
           "nameLetters": "Use letters only.",
-          "phoneRequired": "Mobile number is required.",
+          "phoneRequired": "Phone number is required.",
           "phoneCharacters": "Use digits only.",
           "phoneLength": "Must be 10 digits.",
           "phoneStart": "Must start with 5, 6, 7, 8 or 9.",
+          "phoneCountryLength": "{country} numbers have {digits} digits.",
+          "phoneCountryInvalid": "Check the number for {country}.",
+          "phoneInternational": "Add the country code, e.g. +49 1512 3456789.",
           "emailRequired": "Email is required.",
           "emailTooLong": "Email is too long.",
           "emailSpaces": "Remove the spaces.",
@@ -3357,6 +3380,7 @@
           "textRequired": "{field} is required.",
           "textTooShort": "Enter at least 2 characters.",
           "textTooLong": "Keep it under {max} characters.",
+          "textLetters": "Use letters, not only numbers or symbols.",
           "serviceRequired": "Select at least one service.",
           "otherServiceName": "The service you need",
           "companyName": "Company",

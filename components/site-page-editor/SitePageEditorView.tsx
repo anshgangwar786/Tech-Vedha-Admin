@@ -6,6 +6,7 @@
 // saving stores it in `jmt_site_pages` and refreshes the website at once.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useUnsavedChangesWarning } from "@/hooks/useUnsavedChangesWarning";
 import Link from "next/link";
 import { toast } from "sonner";
 import { RevalidateButton } from "@/components/common/RevalidateButton";
@@ -91,13 +92,8 @@ export default function SitePageEditorView({ pageKey: key, part }: { pageKey: st
     })();
   }, [key, page, apply]);
 
-  // Warn before leaving with unsaved edits.
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [dirty]);
+  // Warn before leaving with unsaved edits (reload, closing the tab, or clicking a dashboard link).
+  useUnsavedChangesWarning(dirty);
 
   const send = async (method: "PUT" | "DELETE", pending: string, done: string) => {
     // Saving after a failed load would overwrite the real content with defaults.

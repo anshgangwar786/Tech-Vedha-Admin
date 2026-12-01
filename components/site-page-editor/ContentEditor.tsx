@@ -131,7 +131,7 @@ const LABELS: Record<string, string> = {
 /** Groups (objects) under these keys. "summary"/"status" are plain card text elsewhere, so only groups count. */
 const ADVANCED_GROUPS = new Set(["a11y", "validation", "summary", "status"]);
 /** Single fields under these keys. */
-const ADVANCED_FIELDS = new Set(["formLabel", "emailSubject", "emailNoService", "errorMessage", "phonePrefill"]);
+const ADVANCED_FIELDS = new Set(["formLabel", "emailSubject", "emailNoService", "errorMessage", "phoneCountryLabel"]);
 
 const ITEM_LABEL_KEYS = ["title", "name", "label", "question", "heading", "topic", "company", "statement", "text", "when", "value", "tag", "quote"];
 

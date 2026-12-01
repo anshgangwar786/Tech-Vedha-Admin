@@ -123,8 +123,8 @@ export default function AddLeadForm({ onCreate }: Props) {
           id="add-lead-phoneNo"
           type="tel"
           inputMode="tel"
-          maxLength={16}
-          placeholder="98765 43210"
+          maxLength={20}
+          placeholder="98765 43210 or +44 7911 123456"
           autoComplete="off"
           value={form.phoneNo}
           onChange={(e) => updateField("phoneNo", cleanPhoneInput(e.target.value))}

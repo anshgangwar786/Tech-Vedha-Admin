@@ -11,12 +11,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatError } from "@/lib/sitePages/contactFormats";
+import { displayWhatsApp, formatError } from "@/lib/sitePages/contactFormats";
 
 type Settings = { email: string; phone: string; whatsappNumber: string };
 const EMPTY: Settings = { email: "", phone: "", whatsappNumber: "" };
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
+
+/** Saved settings as the form shows them: the WhatsApp number is stored as digits and shown as "+<digits>". */
+const forForm = (settings: Settings): Settings => ({ ...settings, whatsappNumber: displayWhatsApp(settings.whatsappNumber) });
 
 export default function ContactSettingsCard() {
   const [saved, setSaved] = useState<Settings | null>(null);
@@ -31,7 +34,7 @@ export default function ContactSettingsCard() {
       .then((json) => {
         if (!alive) return;
         if (!json.success) throw new Error(json.message);
-        const settings = { ...json.settings, whatsappNumber: json.settings.whatsappNumber ? `+${json.settings.whatsappNumber}` : "" };
+        const settings = forForm(json.settings);
         setSaved(settings);
         setForm(settings);
       })
@@ -71,7 +74,7 @@ export default function ContactSettingsCard() {
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message || "Saving failed");
-      const settings = { ...json.settings, whatsappNumber: json.settings.whatsappNumber ? `+${json.settings.whatsappNumber}` : "" };
+      const settings = forForm(json.settings);
       setSaved(settings);
       setForm(settings);
       toast.success(json.message);

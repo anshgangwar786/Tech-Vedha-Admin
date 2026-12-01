@@ -13,6 +13,8 @@ import {
   validateIndianMobile,
   validateLead,
   validateLeadFields,
+  validatePhoneNumber,
+  normalizePhoneNumber,
   validatePersonName,
 } from "./leadForm";
 import type { LeadFormValues } from "@/types/homepage";
@@ -257,5 +259,27 @@ describe("validateLead", () => {
   it("should report every invalid field at once", () => {
     const errors = validateLead({ ...valid, name: "R", phone: "", email: "", siteLocation: "K", headcount: "" });
     expect(Object.keys(errors).sort()).toEqual(["email", "headcount", "name", "phone", "siteLocation"]);
+  });
+});
+
+describe("validatePhoneNumber / normalizePhoneNumber (BUG-04: India and abroad)", () => {
+  it.each([
+    ["+44 7911 123456", undefined, "+44 7911123456"],
+    ["+1 415 555 2671", undefined, "+1 4155552671"],
+    ["+971 50 123 4567", undefined, "+971 501234567"],
+    ["7911 123456", "GB", "+44 7911123456"],
+    ["98765 43210", undefined, "+91 9876543210"],
+  ])("should accept and store %j (country %j) as %j", (input, country, stored) => {
+    expect(validatePhoneNumber(input, country)).toBeNull();
+    expect(normalizePhoneNumber(input, country)).toBe(stored);
+  });
+
+  it("should still reject a wrong Indian number and an empty one", () => {
+    expect(validatePhoneNumber("98765", "IN")).toBe(PHONE_ERRORS.length);
+    expect(validatePhoneNumber("", "GB")).toBe(PHONE_ERRORS.required);
+  });
+
+  it("should let the dashboard save a foreign lead", () => {
+    expect(validateLeadFields({ name: "Jane Smith", email: "jane@example.co.uk", phoneNo: "+44 7911 123456" })).toEqual({});
   });
 });

@@ -126,7 +126,7 @@ Access depends on the user's **role**. A role is a named set of **permissions**.
 | `posts.manage` | Posts and categories |
 | `services.manage` | Service pages |
 | `packages.manage` | Packages |
-| `media.manage` | Media library (anyone with a content permission can still upload images from inside an editor) |
+| `media.manage` | Media library (anyone who can edit pages, posts, services or packages can still upload images from inside an editor; `seo.manage` alone cannot) |
 | `seo.manage` | SEO & Scripts: structured data (JSON-LD), site-wide and per page |
 | `seo.scripts` | SEO & Scripts: the Google Tag Manager ID and custom script snippets. These run code on the live website, so give it only to trusted admins |
 | `leads.view` / `leads.manage` | See client enquiries / change status, edit, add and delete them |

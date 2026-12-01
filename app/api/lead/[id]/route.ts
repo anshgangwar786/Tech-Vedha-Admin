@@ -3,7 +3,7 @@ import { withMongoId } from "@/app/lib/utils/serialize";
 import { requirePermission } from "@/app/lib/utils/authorization";
 import { PERMISSIONS } from "@/app/lib/constants/permissions";
 import { JOIN_LEAD_SOURCE } from "@/utils/joinForm";
-import { normalizeIndianMobile, validateLeadFields } from "@/utils/leadForm";
+import { normalizePhoneNumber, validateLeadFields } from "@/utils/leadForm";
 import { isJoinSource } from "@/app/lib/utils/leadSource";
 import { NextRequest, NextResponse } from "next/server";
 import { LeadStatus, Prisma } from "@prisma/client";
@@ -131,7 +131,7 @@ export async function PUT(
     }
     if (typeof changed.name === "string") data.name = changed.name.trim();
     if (typeof changed.email === "string") data.email = changed.email.trim().toLowerCase();
-    if (typeof changed.phoneNo === "string") data.phoneNo = normalizeIndianMobile(changed.phoneNo) ?? changed.phoneNo;
+    if (typeof changed.phoneNo === "string") data.phoneNo = normalizePhoneNumber(changed.phoneNo) ?? changed.phoneNo;
 
     const updatedLead = await prisma.lead.update({
       where: { id },

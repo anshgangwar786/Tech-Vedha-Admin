@@ -174,8 +174,6 @@ export const HOME_PAGE = withStoriesEditor({
     "contact.whatsappValue": "Text on the WhatsApp row",
     "contact.form.nameLabel": "Name box — label",
     "contact.form.phoneLabel": "Phone box — label",
-    "contact.form.phonePrefill": "Phone box — text already typed in",
-    "contact.form.phonePlaceholder": "Phone box — grey example text",
     "contact.form.emailLabel": "Email box — label",
     "contact.form.serviceLabel": "Service list — label",
     "contact.form.servicePlaceholder": "Service list — text before choosing",

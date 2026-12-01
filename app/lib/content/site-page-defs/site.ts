@@ -159,7 +159,6 @@ export const SITE_PAGE = {
     "header.a11y": A11Y_HINT,
     "projectForm.serviceOptions": "The choices under “What do you need?”. “Others” is added after them automatically.",
     "projectForm.timeframes": "The choices under “When do you want to start?”.",
-    "projectForm.phonePrefill": "Text already in the phone box when the form opens (e.g. +91 ).",
     "projectForm.a11y": A11Y_HINT,
     "projectForm.sent.icon": `Icon at the top of the “Enquiry sent” message. ${IMAGE_HINT}`,
     "projectForm.sent.homeHref": LINK,

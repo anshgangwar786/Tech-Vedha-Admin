@@ -109,7 +109,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
         // the password is never returned to the client.
         const targetUser = await prisma.user.findUnique({
             where: { id },
-            select: { id: true, username: true, email: true, role: true, password: true, roleId: true, adminRole: roleSelect },
+            select: { id: true, username: true, email: true, role: true, password: true, sessionVersion: true, roleId: true, adminRole: roleSelect },
         });
 
         if (!targetUser) {

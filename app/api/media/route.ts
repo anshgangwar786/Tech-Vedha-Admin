@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { intParam } from "@/app/lib/utils/pagination";
 import { requirePermission } from "@/app/lib/utils/authorization";
-import { CONTENT_PERMISSIONS, PERMISSIONS } from "@/app/lib/constants/permissions";
+import { CONTENT_PERMISSIONS, MEDIA_UPLOAD_PERMISSIONS, PERMISSIONS } from "@/app/lib/constants/permissions";
 import prisma from "@/app/lib/config/db";
 import {
   buildStoredFilename,
@@ -77,7 +77,7 @@ async function uploadToHostinger(buffer: Buffer, filename: string): Promise<stri
 
 export async function POST(req: NextRequest) {
   try {
-    const userResult = await requirePermission(req, CONTENT_PERMISSIONS);
+    const userResult = await requirePermission(req, MEDIA_UPLOAD_PERMISSIONS);
     if (userResult instanceof NextResponse) return userResult;
     if (!userResult.id) {
       return NextResponse.json({ message: "Unauthorized. Please login." }, { status: 401 });

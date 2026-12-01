@@ -69,6 +69,37 @@ export function isSafeUrl(value: string): boolean {
   return /^https?:\/\/[^/]+/i.test(value);
 }
 
+/**
+ * Field names that hold a link (`href`, `homeHref`, `buttonLink`): their value goes into an <a href>. Other names
+ * ending in "Link" (`skipLink`, `whatsappLink`) are button labels, not addresses.
+ */
+export function isLinkKey(key: string | undefined): boolean {
+  return key !== undefined && (/^(href|[a-z]\w*Href)$/.test(key) || key === "buttonLink");
+}
+
+/**
+ * A link value the website may use: empty, `#anchor`, a site path (`/contact`), an https:// address, or mailto: /
+ * tel:. Anything else (`javascript:`, `data:`, `//host`, plain http) is refused.
+ */
+export function isSafeHref(value: string): boolean {
+  if (value === "") return true;
+  if (/[\s"'<>\\`]/.test(value)) return false;
+  if (value.startsWith("#")) return true;
+  if (value.startsWith("/")) return !value.startsWith("//");
+  return /^https:\/\/[^/]+/i.test(value) || /^(mailto|tel):.+/i.test(value);
+}
+
+/** Dotted paths ("hero.primaryCta.href") of every link field in `raw` holding an unsafe value (see isSafeHref). */
+export function findUnsafeLinks(raw: unknown, path: string[] = []): string[] {
+  if (Array.isArray(raw)) return raw.flatMap((item, i) => findUnsafeLinks(item, [...path, String(i + 1)]));
+  if (!isPlainObject(raw)) return [];
+  return Object.entries(raw).flatMap(([k, v]) =>
+    typeof v === "string"
+      ? isLinkKey(k) && !isSafeHref(v.trim()) ? [[...path, k].join(".")] : []
+      : findUnsafeLinks(v, [...path, k]),
+  );
+}
+
 /** An empty value of the same shape (new list items in the editor start from this). */
 export function blankLike(value: unknown): unknown {
   if (typeof value === "string") return "";
@@ -165,7 +196,11 @@ function merge(
     return typeof raw === "string" ? raw.slice(0, MAX_STRING_LENGTH) : null;
   }
   if (typeof def === "string") {
-    if (typeof raw === "string") return raw.slice(0, MAX_STRING_LENGTH);
+    if (typeof raw === "string") {
+      // A link the website must not use (`javascript:` …) keeps the default, so the button still works.
+      if (isLinkKey(key)) return isSafeHref(raw.trim()) ? raw.trim().slice(0, MAX_STRING_LENGTH) : def;
+      return raw.slice(0, MAX_STRING_LENGTH);
+    }
     if (raw === null && key !== undefined && NULLABLE_KEYS.has(key)) return null;
     return def;
   }

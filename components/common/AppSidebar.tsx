@@ -9,6 +9,7 @@ import {
   FileText,
   Users,
   Database,
+  MessageCircle,
   Info,
   Briefcase,
   List,
@@ -70,6 +71,7 @@ import { logout } from "@/lib/apiCallingAuth";
 import { SERVICE_PAGE_KEYS, SITE_PAGES } from "@/app/lib/content/site-pages";
 import { addedServicePageKey } from "@/lib/sitePages/serviceSlugs";
 import { useAddedServices, type AddedServiceLink } from "@/hooks/useAddedServices";
+import { confirmLeave } from "@/hooks/useUnsavedChangesWarning";
 
 // Navigation — the admin site map. Each item (and sub-item) is shown only to
 // users holding its `permission`; the same page → permission rules gate the
@@ -179,6 +181,12 @@ const navigationItems: NavGroup[] = [
         title: "Leads",
         url: "/dashboard/leads",
         icon: Database,
+        permission: PERMISSIONS.LEADS_VIEW,
+      },
+      {
+        title: "WhatsApp clicks",
+        url: "/dashboard/whatsapp-clicks",
+        icon: MessageCircle,
         permission: PERMISSIONS.LEADS_VIEW,
       },
     ],
@@ -315,6 +323,7 @@ export function AppSidebar() {
   }, [shouldOpenSubmenus]);
 
   const handleLogout = async () => {
+    if (!confirmLeave()) return;
     const loadingToastId = toast.loading("Logging out...");
     try {
       const response = await logout();
@@ -620,7 +629,7 @@ export function AppSidebar() {
               className="w-56"
             >
               <DropdownMenuItem
-                onClick={() => router.push("/dashboard/profile")}
+                onClick={() => confirmLeave() && router.push("/dashboard/profile")}
                 className="cursor-pointer"
               >
                 <CircleUserRound className="mr-2 size-4" />
@@ -668,7 +677,7 @@ export function AppSidebar() {
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={() => router.push("/dashboard/profile")}
+                onClick={() => confirmLeave() && router.push("/dashboard/profile")}
                 className="cursor-pointer"
               >
                 <CircleUserRound className="mr-2 size-4" />

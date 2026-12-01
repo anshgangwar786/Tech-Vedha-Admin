@@ -9,11 +9,9 @@ import {
   ArrowRight,
   Check,
   ClipboardList,
-  FilePen,
   Inbox,
   MessageCircle,
   Phone,
-  Plus,
   RefreshCw,
   type LucideIcon,
 } from "lucide-react";
@@ -75,12 +73,6 @@ interface DashboardData {
     oldestNewAt: string | null;
     trades: RankedRow[];
     recent: Application[];
-  } | null;
-  services: {
-    total: number;
-    published: number;
-    draft: number;
-    recent: Array<{ id: string; slug: string; title: string; status: "draft" | "published"; updatedAt: string }>;
   } | null;
   pages: Array<{ title: string; href: string; updatedAt: string | null }> | null;
 }
@@ -145,7 +137,6 @@ function summaryLine(data: DashboardData) {
     data.applications?.byStatus.new ? plural(data.applications.byStatus.new, "new application") : "",
   ].filter(Boolean);
   if (waiting.length > 0) return `${waiting.join(" and ")} waiting for a reply.`;
-  if (data.services?.draft) return `${plural(data.services.draft, "service draft")} not live on the website yet.`;
   return "You're all caught up.";
 }
 
@@ -198,10 +189,10 @@ export default function Dashboard() {
     );
   }
 
-  const { enquiries, applications, services, pages, activity } = data;
+  const { enquiries, applications, pages, activity } = data;
   const hasPipeline = !!enquiries || !!applications;
-  const hasAnySection = hasPipeline || !!services || !!pages;
-  const insightCards = [enquiries, applications, services, pages].filter(Boolean).length;
+  const hasAnySection = hasPipeline || !!pages;
+  const insightCards = [enquiries, applications, pages].filter(Boolean).length;
 
   return (
     <div className="min-h-screen w-full bg-background px-4 py-6 sm:px-6 lg:px-8">
@@ -222,14 +213,6 @@ export default function Dashboard() {
               <RefreshCw className={cn("mr-1.5 size-3.5", refreshing && "animate-spin motion-reduce:animate-none")} />
               Refresh
             </Button>
-            {services && (
-              <Button size="sm" asChild>
-                <Link href="/dashboard/services/create-service">
-                  <Plus className="mr-1.5 size-3.5" />
-                  Add service
-                </Link>
-              </Button>
-            )}
           </div>
         </header>
 
@@ -331,7 +314,6 @@ export default function Dashboard() {
                 emptyText="No enquiries yet"
               />
             )}
-            {services && <ServicesCard services={services} now={data.generatedAt} />}
             {pages && <PagesCard pages={pages} now={data.generatedAt} />}
           </div>
         )}
@@ -341,7 +323,7 @@ export default function Dashboard() {
 }
 
 function AttentionPanel({ data }: { data: DashboardData }) {
-  const { enquiries, applications, services } = data;
+  const { enquiries, applications } = data;
   const items: Array<{
     label: string;
     count: number;
@@ -372,17 +354,6 @@ function AttentionPanel({ data }: { data: DashboardData }) {
       action: "Review applications",
       href: "/dashboard/applications",
       icon: ClipboardList,
-    });
-  }
-  if (services) {
-    items.push({
-      label: "Draft services",
-      count: services.draft,
-      detail: "Not live on the website yet",
-      clear: "All services are live",
-      action: "Finish drafts",
-      href: "/dashboard/services",
-      icon: FilePen,
     });
   }
 
@@ -772,54 +743,6 @@ function RankedCard({
           </ul>
         )}
       </CardContent>
-    </Card>
-  );
-}
-
-function ServicesCard({ services, now }: { services: NonNullable<DashboardData["services"]>; now: string }) {
-  return (
-    <Card className="gap-3">
-      <CardHeader>
-        <CardTitle>Services</CardTitle>
-        <CardDescription className="tabular-nums">
-          {services.published} live, {services.draft} in draft
-        </CardDescription>
-        <CardAction>
-          <Button variant="ghost" size="sm" asChild className="h-7 px-2 text-muted-foreground">
-            <Link href="/dashboard/services" aria-label="View all services">
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </Button>
-        </CardAction>
-      </CardHeader>
-      {services.recent.length > 0 ? (
-        <ul className="px-2">
-          {services.recent.map((service) => (
-            <li key={service.id}>
-              <Link
-                href={`/dashboard/services/${service.id}`}
-                className="flex items-center gap-2 rounded-md px-3 py-2 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-hidden"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium text-foreground">{service.title || service.slug}</span>
-                  <span className="block text-xs text-muted-foreground">Edited {timeAgo(service.updatedAt, now).toLowerCase()}</span>
-                </span>
-                <Badge variant={service.status === "published" ? "success" : "secondary"}>
-                  {service.status === "published" ? "Live" : "Draft"}
-                </Badge>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <CardContent>
-          <Button size="sm" variant="outline" asChild>
-            <Link href="/dashboard/services/create-service">
-              <Plus className="mr-1.5 size-3.5" /> Create your first service
-            </Link>
-          </Button>
-        </CardContent>
-      )}
     </Card>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailError, findFormatProblems, formatError, phoneError } from "./contactFormats";
+import { canonicalWhatsApp, displayWhatsApp, emailError, findFormatProblems, formatError, phoneError } from "./contactFormats";
 
 describe("emailError", () => {
   it.each(["info@techvedha.tech", "a.b+c@mail.co.in", " hello@x.io "])("accepts %s", (v) => expect(emailError(v)).toBeNull());
@@ -34,4 +34,25 @@ describe("findFormatProblems", () => {
     const problems = findFormatProblems({ email: "email", "rows[].value": "contact-row" }, content);
     expect(problems.map((p) => p.path)).toEqual([["email"], ["rows", 1, "value"]]);
   });
+});
+
+describe("canonicalWhatsApp", () => {
+  it.each([
+    ["+91 9090909090", "919090909090"],
+    ["919090909090", "919090909090"],
+    [" +91 (909) 090-9090 ", "919090909090"],
+  ])("stores %j as digits", (raw, want) => expect(canonicalWhatsApp(raw)).toBe(want));
+  it.each(["", "98765 43210", "+91 98765 abc10"])("leaves %j for the format check", (raw) =>
+    expect(canonicalWhatsApp(raw)).toBe(raw.trim()),
+  );
+  it("treats non-strings as empty", () => expect(canonicalWhatsApp(undefined)).toBe(""));
+});
+
+describe("displayWhatsApp", () => {
+  it("adds a single +", () => {
+    expect(displayWhatsApp("919090909090")).toBe("+919090909090");
+    expect(displayWhatsApp("+91 9090909090")).toBe("+919090909090");
+    expect(formatError("whatsapp", displayWhatsApp("+91 9090909090"))).toBeNull();
+  });
+  it("keeps empty empty", () => expect(displayWhatsApp("")).toBe(""));
 });

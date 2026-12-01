@@ -9,7 +9,7 @@ import { requirePermission } from "@/app/lib/utils/authorization";
 import { PERMISSIONS } from "@/app/lib/constants/permissions";
 import { JOIN_LEAD_SOURCE } from "@/utils/joinForm";
 import { isJoinSource } from "@/app/lib/utils/leadSource";
-import { normalizeIndianMobile, validateLeadFields } from "@/utils/leadForm";
+import { normalizePhoneNumber, validateLeadFields } from "@/utils/leadForm";
 
 export async function OPTIONS(req: NextRequest) {
   return NextResponse.json({}, { headers: getCorsHeaders(req) });
@@ -71,7 +71,7 @@ export async function POST(req: NextRequest) {
       data: {
         name: String(body.name).trim(),
         email: String(body.email).trim().toLowerCase(),
-        phoneNo: normalizeIndianMobile(String(body.phoneNo)) ?? String(body.phoneNo).trim(),
+        phoneNo: normalizePhoneNumber(String(body.phoneNo)) ?? String(body.phoneNo).trim(),
         // The Join Our Crew source is reserved for the verified /api/lead/join route.
         leadSource: (typeof body.leadSource === "string" && body.leadSource.trim() && !isJoinSource(body.leadSource)
           ? body.leadSource.trim().slice(0, 191)
@@ -162,6 +162,25 @@ export async function GET(req: NextRequest) {
     if (source) {
       // AND keeps the exclusion above: MySQL matches sources case-insensitively.
       query.AND = [{ leadSource: source }];
+    }
+
+    // Search across every lead, not just the page on screen: name, email, phone, source, and the company and
+    // message from the enquiry form. A phone typed with spaces or a country code ("+91 98765 43210") is matched
+    // on its digits, as numbers are saved "+91 9876543210".
+    const search = (searchParams.get("search") ?? "").trim().slice(0, 100);
+    if (search) {
+      const digits = search.replace(/\D/g, "");
+      const phoneTerm = /^[\d\s()+-]+$/.test(search) && digits.length >= 3 ? digits.slice(-10) : search;
+      const or: Prisma.LeadWhereInput[] = [
+        { name: { contains: search } },
+        { email: { contains: search } },
+        { phoneNo: { contains: phoneTerm } },
+        { leadSource: { contains: search } },
+        ...["Company", "Message"].map((field) => ({
+          formData: { path: `$."${field}"`, string_contains: search },
+        })),
+      ];
+      query.AND = [...(Array.isArray(query.AND) ? query.AND : query.AND ? [query.AND] : []), { OR: or }];
     }
 
     // Get total count for pagination
