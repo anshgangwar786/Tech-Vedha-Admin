@@ -35,8 +35,7 @@ model User {
   email     String   @unique
   username  String   @unique
   password  String
-  // Legacy role column — kept (and kept in sync) because the users table is
-  // shared with the Global Elite site. JMT access is decided by `adminRole`;
+  // Legacy role column, kept in sync. Access is decided by `adminRole`;
   // when roleId is null, access falls back to this value (app/lib/server/rbac.ts).
   role      Role     @default(contributor)
   roleId    String?

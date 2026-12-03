@@ -4,7 +4,7 @@ import { requirePermission } from "@/app/lib/utils/authorization";
 import { PERMISSIONS } from "@/app/lib/constants/permissions";
 import { JOIN_LEAD_SOURCE } from "@/utils/joinForm";
 import { normalizePhoneNumber, validateLeadFields } from "@/utils/leadForm";
-import { isJoinSource } from "@/app/lib/utils/leadSource";
+import { leadSourceError } from "@/app/lib/utils/leadSource";
 import { NextRequest, NextResponse } from "next/server";
 import { LeadStatus, Prisma } from "@prisma/client";
 
@@ -72,7 +72,10 @@ export async function PUT(
         { status: 401 }
       );
     }
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ message: "Request body must be a JSON object" }, { status: 400 });
+    }
 
     // Only known Lead fields — Mongoose silently ignored unknown keys,
     // Prisma would throw on them.
@@ -92,18 +95,13 @@ export async function PUT(
       }
     }
 
-    // An enquiry can't be turned into a worker application.
-    if (isJoinSource(data.leadSource)) {
-      return NextResponse.json({ message: "That lead source is reserved" }, { status: 400 });
-    }
-
     // Bad input → 400, not a Prisma validation 500.
     if (data.status !== undefined && !(Object.values(LeadStatus) as unknown[]).includes(data.status)) {
       return NextResponse.json({ message: "Invalid lead status" }, { status: 400 });
     }
     if (data.formData === null) {
       data.formData = Prisma.DbNull; // JSON column: SQL NULL needs the sentinel
-    } else if (data.formData !== undefined && typeof data.formData !== "object") {
+    } else if (data.formData !== undefined && (typeof data.formData !== "object" || Array.isArray(data.formData))) {
       return NextResponse.json({ message: "formData must be an object" }, { status: 400 });
     }
 
@@ -115,6 +113,13 @@ export async function PUT(
         { message: "Lead corresponding to this id not found" },
         { status: 404 }
       );
+    }
+
+    // An enquiry can't be turned into a worker application. A source saved earlier may stay as it is.
+    if (data.leadSource !== undefined && data.leadSource !== existingLead.leadSource) {
+      const sourceError = leadSourceError(data.leadSource);
+      if (sourceError) return NextResponse.json({ message: sourceError }, { status: 400 });
+      data.leadSource = String(data.leadSource).trim() || "Website";
     }
 
     // Same name / email / phone rules as Add Lead and the website forms. Only fields that changed are checked,

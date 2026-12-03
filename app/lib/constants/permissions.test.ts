@@ -90,11 +90,11 @@ describe("legacyRoleToSystemKey", () => {
     ["superadmin", "superadmin"],
     ["admin", "admin"],
     ["editor", "editor"],
-    ["contributor", "editor"],
-    ["", "editor"],
-    [null, "editor"],
-    [undefined, "editor"],
-    ["SUPERADMIN", "editor"],
+    ["contributor", null],
+    ["", null],
+    [null, null],
+    [undefined, null],
+    ["SUPERADMIN", null],
   ])("should map legacy role %j to system key %j", (legacy, expected) => {
     expect(legacyRoleToSystemKey(legacy)).toBe(expected);
   });
@@ -102,16 +102,11 @@ describe("legacyRoleToSystemKey", () => {
 
 describe("legacyRoleFor", () => {
   it("should use the system role's legacy value when the key is a system role", () => {
-    expect(legacyRoleFor("leads", [])).toBe("editor");
-    expect(legacyRoleFor("superadmin", [])).toBe("superadmin");
+    expect(legacyRoleFor("leads")).toBe("contributor");
+    expect(legacyRoleFor("superadmin")).toBe("superadmin");
   });
 
-  it("should map a custom role with users.manage to admin", () => {
-    expect(legacyRoleFor("custom", [PERMISSIONS.USERS_MANAGE])).toBe("admin");
-  });
-
-  it("should map a custom role without users.manage to editor", () => {
-    expect(legacyRoleFor("custom", [PERMISSIONS.CONTENT_EDIT])).toBe("editor");
-    expect(legacyRoleFor("custom", [])).toBe("editor");
+  it("should never store a custom role as admin or editor", () => {
+    expect(legacyRoleFor("custom")).toBe("contributor");
   });
 });

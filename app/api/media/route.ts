@@ -1,3 +1,4 @@
+import { findUnsafeSvgContent } from "@/app/lib/utils/svgSafety";
 import { NextRequest, NextResponse } from "next/server";
 import { intParam } from "@/app/lib/utils/pagination";
 import { requirePermission } from "@/app/lib/utils/authorization";
@@ -39,35 +40,6 @@ const ALLOWED_MEDIA_TYPES: Record<string, string> = {
 };
 
 const IS_DEV = process.env.NODE_ENV === "development";
-
-/**
- * An SVG is a document, not just a picture: opened directly from the media
- * folder it can run script on that domain. Returns why the file is unsafe,
- * or null when nothing active was found.
- */
-function findUnsafeSvgContent(buffer: Buffer): string | null {
-  // UTF-16/32 text would slip past the plain-text checks below
-  if (buffer.includes(0)) return "it is not UTF-8 text";
-  const text = buffer.toString("utf8");
-  if (!/<svg[\s>]/i.test(text)) return "it is not an SVG document";
-  if (/<!DOCTYPE/i.test(text) || /<!ENTITY/i.test(text)) return "it contains a DOCTYPE or entity declaration";
-  // The namespace prefix is matched loosely: XML allows "." and non-ASCII
-  // letters in it (<a.b:script>), not just [\w-]
-  if (/<\s*(?:[^\s<>/:="']+:)?script/i.test(text)) return "it contains a <script> element";
-  if (/<\s*(?:[^\s<>/:="']+:)?(?:foreignObject|iframe|embed|object)[\s/>]/i.test(text)) {
-    return "it contains a <foreignObject>, <iframe>, <embed> or <object> element";
-  }
-  if (/[\s"'/]on[a-z]+\s*=/i.test(text)) return "it contains an on* event-handler attribute";
-  // "javascript:" can be hidden with character references or whitespace
-  const decoded = text
-    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)))
-    .replace(/&#(\d+);?/g, (_, dec) => String.fromCodePoint(Math.min(parseInt(dec, 10), 0x10ffff)))
-    .replace(/&colon;/gi, ":")
-    .replace(/&(?:Tab|NewLine);/g, "")
-    .replace(/[\s\u0000-\u001f]+/g, "");
-  if (/javascript:/i.test(decoded)) return "it contains a javascript: URL";
-  return null;
-}
 
 async function uploadToHostinger(buffer: Buffer, filename: string): Promise<string> {
   await uploadToFolder(mediaFolder(), [{ buffer, filename }]);

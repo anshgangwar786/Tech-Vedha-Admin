@@ -97,13 +97,16 @@ export const SYSTEM_ROLE_KEYS = {
 
 export type SystemRoleKey = (typeof SYSTEM_ROLE_KEYS)[keyof typeof SYSTEM_ROLE_KEYS];
 
+/** users.role values. "contributor" means "any other role": on its own it gives no access. */
+export type LegacyRole = "superadmin" | "admin" | "editor" | "contributor";
+
 export interface SystemRoleDef {
   key: SystemRoleKey;
   name: string;
   description: string;
   permissions: readonly Permission[];
   /** Value written to the legacy users.role enum column. */
-  legacyRole: "superadmin" | "admin" | "editor";
+  legacyRole: LegacyRole;
 }
 
 export const SYSTEM_ROLES: readonly SystemRoleDef[] = [
@@ -146,7 +149,7 @@ export const SYSTEM_ROLES: readonly SystemRoleDef[] = [
       PERMISSIONS.APPLICATIONS_VIEW,
       PERMISSIONS.APPLICATIONS_MANAGE,
     ],
-    legacyRole: "editor",
+    legacyRole: "contributor",
   },
 ];
 
@@ -154,23 +157,23 @@ export function systemRoleDef(key: string | null | undefined): SystemRoleDef | u
   return SYSTEM_ROLES.find((r) => r.key === key);
 }
 
-/** Legacy users.role enum value → system role key (contributor merges into editor). */
-export function legacyRoleToSystemKey(role: string | null | undefined): SystemRoleKey {
+/** Legacy users.role enum value → system role key, or null when it gives no access on its own. */
+export function legacyRoleToSystemKey(role: string | null | undefined): SystemRoleKey | null {
   switch (role) {
     case "superadmin":
       return SYSTEM_ROLE_KEYS.SUPERADMIN;
     case "admin":
       return SYSTEM_ROLE_KEYS.ADMIN;
-    default:
+    case "editor":
       return SYSTEM_ROLE_KEYS.EDITOR;
+    default:
+      return null;
   }
 }
 
 /** Value to store in the legacy users.role column for a given AdminRole. */
-export function legacyRoleFor(roleKey: string, permissions: readonly string[]): "superadmin" | "admin" | "editor" {
-  const sys = systemRoleDef(roleKey);
-  if (sys) return sys.legacyRole;
-  return permissions.includes(PERMISSIONS.USERS_MANAGE) ? "admin" : "editor";
+export function legacyRoleFor(roleKey: string): LegacyRole {
+  return systemRoleDef(roleKey)?.legacyRole ?? "contributor";
 }
 
 /** What the client receives about the signed-in user (from /api/auth/profile). */

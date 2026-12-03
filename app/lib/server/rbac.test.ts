@@ -130,10 +130,15 @@ describe("resolveUserAccess", () => {
   it("should use the built-in definition when system roles are not seeded", async () => {
     prismaMock.adminRole.findUnique.mockResolvedValue(null);
 
-    const access = await resolveUserAccess({ role: "contributor" });
+    const access = await resolveUserAccess({ role: "editor" });
 
     expect(access.roleKey).toBe("editor");
     expect(access.permissions).toEqual([...systemRoleDef("editor")!.permissions]);
+  });
+
+  it("should give no access when a user has no role and the legacy value is contributor", async () => {
+    const access = await resolveUserAccess({ role: "contributor" });
+    expect(access).toMatchObject({ roleKey: "none", permissions: [], isSuperAdmin: false });
   });
 
   it("should use the preloaded system-role map instead of querying", async () => {
@@ -181,7 +186,7 @@ describe("resolveRequestedRole", () => {
       id: "r9", key: "custom", name: "Ops", description: "", isSystem: false, permissions: [P.USERS_MANAGE],
     });
     await expect(resolveRequestedRole({ roleId: "r9" })).resolves.toEqual({
-      id: "r9", key: "custom", name: "Ops", permissions: [P.USERS_MANAGE], legacy: "admin",
+      id: "r9", key: "custom", name: "Ops", permissions: [P.USERS_MANAGE], legacy: "contributor",
     });
   });
 
@@ -192,7 +197,7 @@ describe("resolveRequestedRole", () => {
 
   it("should resolve a legacy role string when roles are unseeded", async () => {
     prismaMock.adminRole.findUnique.mockResolvedValue(null);
-    const role = await resolveRequestedRole({ role: "contributor" });
+    const role = await resolveRequestedRole({ role: "editor" });
     expect(role).toMatchObject({ id: null, key: "editor", legacy: "editor" });
   });
 

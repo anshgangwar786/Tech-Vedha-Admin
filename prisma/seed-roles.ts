@@ -7,13 +7,14 @@
 //   roles keep any permission edits made in the Roles screen; only a missing
 //   role is created with its default permissions.
 // - Users without a roleId get the role matching their legacy `role` column:
-//   superadmin → Super Admin, admin → Admin, editor/contributor → Editor.
-//   Contributors' legacy column is set to "editor" (contributor is retired).
+//   superadmin → Super Admin, admin → Admin, editor → Editor.
+// - Every linked user's legacy `role` column is corrected to match their role
+//   (Leads Manager and custom roles are stored as "contributor").
 //
 // Run `npx prisma db push` first (adds jmt_admin_roles and users.roleId).
 
 import { PrismaClient } from "@prisma/client";
-import { SYSTEM_ROLES, legacyRoleToSystemKey } from "../app/lib/constants/permissions";
+import { SYSTEM_ROLES, legacyRoleFor, legacyRoleToSystemKey } from "../app/lib/constants/permissions";
 
 const prisma = new PrismaClient();
 
@@ -36,21 +37,27 @@ export async function seedRoles(client: PrismaClient = prisma) {
   }
 
   let linked = 0;
-  for (const legacy of ["superadmin", "admin", "editor", "contributor"] as const) {
-    const roleId = ids.get(legacyRoleToSystemKey(legacy))!;
+  for (const legacy of ["superadmin", "admin", "editor"] as const) {
+    const roleId = ids.get(legacyRoleToSystemKey(legacy)!)!;
     const res = await client.user.updateMany({
       where: { roleId: null, role: legacy },
-      data: legacy === "contributor" ? { roleId, role: "editor" } : { roleId },
+      data: { roleId },
     });
     linked += res.count;
   }
-  return { roles: ids.size, linked, ids };
+  let corrected = 0;
+  for (const { id, key } of await client.adminRole.findMany({ select: { id: true, key: true } })) {
+    const role = legacyRoleFor(key);
+    const res = await client.user.updateMany({ where: { roleId: id, role: { not: role } }, data: { role } });
+    corrected += res.count;
+  }
+  return { corrected, roles: ids.size, linked, ids };
 }
 
 // Run directly (not when imported by seed-admin).
 if (process.argv[1]?.replace(/\\/g, "/").endsWith("prisma/seed-roles.ts")) {
   seedRoles()
-    .then(({ roles, linked }) => console.log(`✓ ${roles} built-in roles ready; ${linked} user(s) linked to a role.`))
+    .then(({ roles, linked, corrected }) => console.log(`✓ ${roles} built-in roles ready; ${linked} user(s) linked to a role; ${corrected} old role value(s) corrected.`))
     .catch((err) => {
       console.error(err instanceof Error ? err.message : err);
       process.exitCode = 1;

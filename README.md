@@ -63,7 +63,7 @@ cp .env.example .env        # then fill it in (see "Environment variables" below
 
 ### Database
 
-**If you're using the existing (shared) database**, put its `DATABASE_URL` in `.env` and skip to `npm run dev`. Don't push schema changes to it unless you mean to.
+**If you're using the existing database**, put its `DATABASE_URL` in `.env` and skip to `npm run dev`. Don't push schema changes to it unless you mean to.
 
 **If you're starting with a new, empty database:**
 
@@ -157,7 +157,7 @@ You can add your own roles, such as "Recruiter" with only the applications permi
 - The Super Admin account can't be deleted or demoted, and only its owner can change its password.
 - A built-in role can't be deleted. A custom role can be deleted only once no users have it.
 
-**Legacy `users.role` column.** The `users` table is shared with the Global Elite site, so its `role` enum column stays. It is kept in sync: `superadmin`, `admin`, or `editor` for every other role. If a user has no `roleId` (for example, an account created by the Global Elite site), their access comes from that column: superadmin → Super Admin, admin → Admin, editor or contributor → Editor.
+**Legacy `users.role` column.** Kept in sync with the user's role: `superadmin`, `admin`, `editor`, or `contributor` for Leads Manager and custom roles. If a user has no `roleId`, their access comes from that column: superadmin → Super Admin, admin → Admin, editor → Editor. `contributor` alone gives no access.
 
 ### Admin site map
 
@@ -234,7 +234,7 @@ There's no `prisma/migrations` folder. The database is managed with `prisma db p
 npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --script
 ```
 
-Don't run `prisma migrate dev` against the shared database. It would try to reset it.
+Don't run `prisma migrate dev` against the live database. It would try to reset it.
 
 ---
 

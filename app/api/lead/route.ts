@@ -8,7 +8,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { requirePermission } from "@/app/lib/utils/authorization";
 import { PERMISSIONS } from "@/app/lib/constants/permissions";
 import { JOIN_LEAD_SOURCE } from "@/utils/joinForm";
-import { isJoinSource } from "@/app/lib/utils/leadSource";
+import { isJoinSource, leadSourceError } from "@/app/lib/utils/leadSource";
 import { normalizePhoneNumber, validateLeadFields } from "@/utils/leadForm";
 import { PAGE_LABEL, pageLabel } from "@/utils/leadPage";
 
@@ -62,7 +62,13 @@ export async function POST(req: NextRequest) {
   const admin = await requirePermission(req, PERMISSIONS.LEADS_MANAGE);
   if (admin instanceof NextResponse) return admin;
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { success: false, message: "Request body must be a JSON object" },
+        { status: 400, headers: corsHeaders }
+      );
+    }
 
     // Common fields shared by every website form; everything form-specific
     // arrives in body.formData as {"Field Label": value} pairs.
@@ -75,9 +81,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (body.formData !== undefined && (body.formData === null || typeof body.formData !== "object")) {
+    if (body.formData !== undefined && (body.formData === null || typeof body.formData !== "object" || Array.isArray(body.formData))) {
       return NextResponse.json(
         { success: false, message: "formData must be an object" },
+        { status: 400, headers: corsHeaders }
+      );
+    }
+
+    const sourceError = body.leadSource === undefined ? null : leadSourceError(body.leadSource);
+    if (sourceError) {
+      return NextResponse.json(
+        { success: false, message: sourceError, fieldErrors: { leadSource: sourceError } },
         { status: 400, headers: corsHeaders }
       );
     }
@@ -97,9 +111,7 @@ export async function POST(req: NextRequest) {
         email: String(body.email).trim().toLowerCase(),
         phoneNo: normalizePhoneNumber(String(body.phoneNo)) ?? String(body.phoneNo).trim(),
         // The Join Our Crew source is reserved for the verified /api/lead/join route.
-        leadSource: (typeof body.leadSource === "string" && body.leadSource.trim() && !isJoinSource(body.leadSource)
-          ? body.leadSource.trim().slice(0, 191)
-          : "Website"),
+        leadSource: (typeof body.leadSource === "string" && body.leadSource.trim()) || "Website",
         formData: sanitizeFormData(body.formData) as Prisma.InputJsonValue | undefined,
         status,
       },

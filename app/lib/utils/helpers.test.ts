@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { withMongoId, withMongoIds } from "./serialize";
 import { intParam } from "./pagination";
 import { errorFields } from "./errorFields";
-import { isJoinSource } from "./leadSource";
+import { isJoinSource, leadSourceError } from "./leadSource";
 import { getCorsHeaders } from "./corsHeader";
 import { jmtServiceTags, jmtSitePageTags, packageTags, postTags, serviceTags } from "./cacheTags";
 
@@ -83,6 +83,14 @@ describe("isJoinSource", () => {
   it.each(["Website", "", null, undefined, 1])("should not match %j", (v) => {
     expect(isJoinSource(v)).toBe(false);
   });
+});
+
+describe("leadSourceError", () => {
+  it.each(["Join", " JOIN ", "Join our crew", "Join our crew — Worker application", "x".repeat(192), 5, null, {}, []])(
+    "should refuse %j",
+    (v) => expect(leadSourceError(v)).toEqual(expect.any(String)),
+  );
+  it.each(["Website", "Joinery fair", "", "x".repeat(191)])("should accept %j", (v) => expect(leadSourceError(v)).toBeNull());
 });
 
 describe("getCorsHeaders", () => {

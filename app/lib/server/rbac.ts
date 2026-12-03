@@ -11,6 +11,7 @@ import {
   sanitizeGrantable,
   systemRoleDef,
   type AccessInfo,
+  type LegacyRole,
   type Permission,
 } from "@/app/lib/constants/permissions";
 
@@ -30,9 +31,9 @@ export function rolePermissions(role: Pick<RoleRow, "key" | "permissions">): Per
 /**
  * Resolves what a user may do.
  * - roleId set → that role's permissions.
- * - roleId null (not yet backfilled by `npm run seed:roles`, or a user created
- *   by the Global Elite site) → the system role matching the legacy enum,
- *   using the stored copy if seeded so edits to Editor/Admin still apply.
+ * - roleId null (not yet backfilled by `npm run seed:roles`) → the system role
+ *   matching the legacy enum, using the stored copy if seeded so edits to
+ *   Editor/Admin still apply. A legacy value with no match gives no access.
  */
 export async function resolveUserAccess(
   user: {
@@ -47,6 +48,9 @@ export async function resolveUserAccess(
 
   if (!role) {
     const key = legacyRoleToSystemKey(user.role);
+    if (!key) {
+      return { role: user.role, roleId: user.roleId ?? null, roleKey: "none", roleName: "No role", permissions: [], isSuperAdmin: false };
+    }
     const stored = systemRoles
       ? systemRoles.get(key) ?? null
       : await prisma.adminRole.findUnique({
@@ -137,7 +141,7 @@ export interface AssignableRole {
   key: string;
   name: string;
   permissions: Permission[];
-  legacy: "superadmin" | "admin" | "editor";
+  legacy: LegacyRole;
 }
 
 /**
@@ -148,10 +152,10 @@ export async function resolveRequestedRole(input: { roleId?: unknown; role?: unk
   if (typeof input.roleId === "string" && input.roleId) {
     const role = await findRole(input.roleId);
     if (!role) return null;
-    return { id: role.id, key: role.key, name: role.name, permissions: role.permissions, legacy: legacyRoleFor(role.key, role.permissions) };
+    return { id: role.id, key: role.key, name: role.name, permissions: role.permissions, legacy: legacyRoleFor(role.key) };
   }
-  if (typeof input.role === "string" && ["superadmin", "admin", "editor", "contributor"].includes(input.role)) {
-    const key = legacyRoleToSystemKey(input.role);
+  if (typeof input.role === "string" && ["superadmin", "admin", "editor"].includes(input.role)) {
+    const key = legacyRoleToSystemKey(input.role)!;
     const stored = await prisma.adminRole.findUnique({
       where: { key },
       select: { id: true, key: true, name: true, permissions: true },

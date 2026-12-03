@@ -113,17 +113,22 @@ describe("POST /api/lead", () => {
     expect(prismaMock.lead.create.mock.calls[1][0].data.status).toBe("new");
   });
 
-  it.each([JOIN_LEAD_SOURCE, "  join our crew — worker APPLICATION  ", "Jöin our crew — Worker application"])(
+  it.each([JOIN_LEAD_SOURCE, "Join", "  join our crew — worker APPLICATION  ", "Jöin our crew — Worker application"])(
     "should refuse to set the reserved Join Our Crew source %j",
     async (leadSource) => {
-      await post({ ...validBody, leadSource });
-      expect(prismaMock.lead.create.mock.calls[0][0].data.leadSource).toBe("Website");
+      const res = await post({ ...validBody, leadSource });
+      expect(res.status).toBe(400);
+      expect(prismaMock.lead.create).not.toHaveBeenCalled();
     },
   );
 
-  it("should cap leadSource at 191 characters", async () => {
-    await post({ ...validBody, leadSource: "x".repeat(500) });
-    expect(prismaMock.lead.create.mock.calls[0][0].data.leadSource).toHaveLength(191);
+  it.each(["x".repeat(300), 5, {}, null])("should return 400 when leadSource is %j", async (leadSource) => {
+    expect((await post({ ...validBody, leadSource })).status).toBe(400);
+    expect(prismaMock.lead.create).not.toHaveBeenCalled();
+  });
+
+  it.each([null, [], "text"])("should return 400 when the body is %j", async (body) => {
+    expect((await post(body)).status).toBe(400);
   });
 
   it("should keep at most 20 formData entries and drop formData that is empty after trimming", async () => {

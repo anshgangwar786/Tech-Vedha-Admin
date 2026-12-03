@@ -4,7 +4,7 @@ const LEGACY_LABELS: Record<string, string> = {
   superadmin: "Super Admin",
   admin: "Admin",
   editor: "Editor",
-  contributor: "Editor", // contributor is merged into Editor
+  contributor: "No role", // gives no access without an assigned role
 };
 
 /** Display name: the role's name when known, else the legacy enum label. */

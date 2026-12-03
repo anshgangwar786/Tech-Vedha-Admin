@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import prisma from "@/app/lib/config/db";
 import { syncSavedSitePage } from "@/app/lib/server/previewStore";
 import { hasPermission, requirePermission } from "@/app/lib/utils/authorization";
-import { PUBLISH_DENIED_MESSAGE, sameLiveCatalogue } from "@/app/lib/server/servicePublishing";
+import { PUBLISH_DENIED_MESSAGE, publishedServiceSlugs, sameLiveCatalogue } from "@/app/lib/server/servicePublishing";
 import { PERMISSIONS, CONTENT_PERMISSIONS } from "@/app/lib/constants/permissions";
 import {
   errorResponse,
@@ -13,9 +13,10 @@ import {
   staleClientResponse,
 } from "@/app/lib/server/jmtSitePages";
 import { pushContactSettings, withContactSettings } from "@/app/lib/server/contactSettingsSync";
-import { getSitePageDefinition } from "@/app/lib/content/site-pages";
+import { SERVICE_PAGE_KEYS, SITE_PAGES, getSitePageDefinition } from "@/app/lib/content/site-pages";
 import { findFormatProblems } from "@/lib/sitePages/contactFormats";
 import { findUnsafeLinks } from "@/lib/sitePages/mergeContent";
+import { findNewMissingHeaderLinks } from "@/lib/sitePages/headerLinks";
 
 /** The Contact page shows the live email / phone / WhatsApp settings in its rows; other pages as saved. */
 const forEditor = (key: string, content: unknown) => (key === "contact" ? withContactSettings(content) : content);
@@ -83,6 +84,22 @@ export async function PUT(req: NextRequest, { params }: Context) {
         { success: false, message: `${problem.message} (${problem.path.join(" → ")})` },
         { status: 400 },
       );
+    }
+    // A header link must not lead to a "page not found". Only new or changed links are checked.
+    if (key === "site") {
+      const [current, catalogue] = await Promise.all([
+        prisma.jmtSitePage.findUnique({ where: { key }, select: { content: true } }),
+        prisma.jmtSitePage.findUnique({ where: { key: "services" }, select: { content: true } }),
+      ]);
+      const slugs = publishedServiceSlugs(normalizeSitePage("services", catalogue?.content ?? null));
+      for (const pageKey of SERVICE_PAGE_KEYS) slugs.add(SITE_PAGES[pageKey].path.split("/").pop() ?? "");
+      const [missing] = findNewMissingHeaderLinks(normalizeSitePage(key, current?.content ?? null), content, slugs);
+      if (missing) {
+        return NextResponse.json(
+          { success: false, message: `The header links to ${missing}, but the website has no published page there.` },
+          { status: 400 },
+        );
+      }
     }
     // Changing what visitors see in the catalogue (publishing, taking offline, renaming or editing a live service)
     // needs the publish permission. Draft services can be edited by anyone who may edit pages.

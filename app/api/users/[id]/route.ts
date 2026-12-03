@@ -249,7 +249,7 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
                 }, { status: 403 })
             }
 
-            // update the user's role (legacy column kept in sync for the shared users table)
+            // update the user's role (legacy column kept in sync)
             const updatedUser = await prisma.user.update({
                 where: { id },
                 data: { role: newRole.legacy, roleId: newRole.id },

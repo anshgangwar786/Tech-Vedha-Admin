@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/app/lib/config/db";
 import { requirePermission } from "@/app/lib/utils/authorization";
-import { PERMISSIONS, SYSTEM_ROLE_KEYS, legacyRoleFor, sanitizeGrantable } from "@/app/lib/constants/permissions";
+import { PERMISSIONS, SYSTEM_ROLE_KEYS, sanitizeGrantable } from "@/app/lib/constants/permissions";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -43,14 +43,7 @@ export async function PUT(req: NextRequest, context: Ctx) {
       data.permissions = permissions;
     }
 
-    const updated = await prisma.$transaction(async (tx) => {
-      const r = await tx.adminRole.update({ where: { id }, data });
-      // Keep the shared users.role legacy column roughly in step for custom roles.
-      if (data.permissions && !r.isSystem) {
-        await tx.user.updateMany({ where: { roleId: id }, data: { role: legacyRoleFor(r.key, data.permissions) } });
-      }
-      return r;
-    });
+    const updated = await prisma.adminRole.update({ where: { id }, data });
 
     return NextResponse.json({ success: true, message: "Role updated", role: updated });
   } catch (error) {
