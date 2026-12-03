@@ -68,3 +68,23 @@ describe("links", () => {
     ).toEqual(["hero.primaryCta.href", "items.2.buttonLink"]);
   });
 });
+
+import { upgradeLegacySite } from "@/lib/sitePages/mergeContent";
+
+describe("upgradeLegacySite", () => {
+  const links = [{ label: "About", href: "/about" }];
+  it("moves the two old footer columns into the list", () => {
+    const raw = { name: "X", footer: { text: "t", servicesTitle: "S", serviceLinks: links, companyTitle: "C", companyLinks: [] } };
+    expect(upgradeLegacySite(raw)).toEqual({
+      name: "X",
+      footer: { text: "t", columns: [{ title: "S", links }, { title: "C", links: [] }] },
+    });
+  });
+  it("leaves a document with columns alone", () => {
+    const raw = { footer: { columns: [{ title: "S", links }] } };
+    expect(upgradeLegacySite(raw)).toBe(raw);
+  });
+  it("keeps the default for a missing part", () => {
+    expect(upgradeLegacySite({ footer: { companyTitle: "C" } })).toEqual({ footer: { columns: [{}, { title: "C" }] } });
+  });
+});

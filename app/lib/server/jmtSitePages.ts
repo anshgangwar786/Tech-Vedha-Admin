@@ -2,7 +2,7 @@
 
 import { NextResponse } from "next/server";
 import prisma from "@/app/lib/config/db";
-import { mergeContent, upgradeLegacyHome } from "@/lib/sitePages/mergeContent";
+import { mergeContent, upgradeLegacyHome, upgradeLegacySite } from "@/lib/sitePages/mergeContent";
 import { addedServiceSlugs } from "@/lib/sitePages/serviceSlugs";
 import { canonicalWhatsApp } from "@/lib/sitePages/contactFormats";
 import { getSitePageDefinition, isSitePageKey, type SitePageKey } from "@/app/lib/content/site-pages";
@@ -15,6 +15,8 @@ export function normalizeSitePage(key: SitePageKey, raw: unknown) {
   const page = getSitePageDefinition(key);
   // Homepage documents saved before it was grouped by section keep their lists.
   if (key === "home") raw = upgradeLegacyHome(raw);
+  // Footers saved with two fixed columns keep their links.
+  if (key === "site") raw = upgradeLegacySite(raw);
   const content = mergeContent(raw, page.defaults, page.locked ?? [], page.templates ?? {});
   // One stored form for the WhatsApp number (digits only), whichever screen saved it: Site & Menus, the Contact
   // page or the dashboard card. Older documents saved as "+91 98765 43210" are read the same way.

@@ -17,6 +17,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import type { EditorCard } from "./ContentEditor";
+import { FooterColumnsEditor, HeaderMenuEditor } from "./MenuTree";
 
 export type SiteMenuPart = "header" | "footer";
 
@@ -33,20 +34,21 @@ export const SITE_MENU_PARTS: Record<
     cards: [
       { id: "brand", key: "logo", title: "Brand", hint: "Logo for the dark and the light look", icon: ImageIcon },
       {
-        id: "services",
-        key: "header",
-        fields: ["servicesLabel", "menuServices", "servicesNote", "servicesLinkLabel", "servicesLinkHref"],
-        title: "Services drop-down",
-        hint: "The “Services” button and the columns it opens",
-        icon: PanelsTopLeft,
-      },
-      {
         id: "links",
         key: "header",
-        fields: ["links"],
+        fields: ["servicesLabel", "menuServices", "autoServices", "links"],
+        custom: HeaderMenuEditor,
         title: "Menu items",
-        hint: "Links next to “Services”, in navbar order",
+        hint: "Links and dropdowns, in navbar order",
         icon: ListStart,
+      },
+      {
+        id: "services",
+        key: "header",
+        fields: ["servicesNote", "servicesLinkLabel", "servicesLinkHref"],
+        title: "Bottom line of the Services dropdown",
+        hint: "The sentence and link under the services",
+        icon: PanelsTopLeft,
       },
       {
         id: "buttons",
@@ -82,7 +84,8 @@ export const SITE_MENU_PARTS: Record<
       {
         id: "columns",
         key: "footer",
-        fields: ["servicesTitle", "serviceLinks", "companyTitle", "companyLinks"],
+        fields: ["columns"],
+        custom: FooterColumnsEditor,
         title: "Link columns",
         hint: "Columns of links, in footer order",
         icon: Columns3,

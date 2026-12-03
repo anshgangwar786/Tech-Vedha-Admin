@@ -104,19 +104,17 @@ export const CONTACT_PAGE = {
 
     "form.title": "Form heading",
     "form.requiredNote": "Note about required fields",
-    "form.step1": "Phone-only label above part 1",
     "form.servicesLabel": "Question above the service choices",
+    "form.servicesPlaceholder": "Text before a service is picked",
     "form.serviceOptions": "Service choices people can tick",
     "form.otherServiceLabel": "Name of the last “something else” choice",
     "form.otherServicePlaceholder": "Example text in the “something else” box",
-    "form.step2": "Phone-only label above part 2",
-    "form.step3": "Phone-only label above part 3",
     "form.timeframeLabel": "Question above the start-time choices",
     "form.timeframePlaceholder": "Text before a start time is picked",
     "form.timeframes": "Start-time choices",
     "form.submitLabel": "Send button text",
     "form.whatsappLabel": "WhatsApp button text",
-    "form.whatsappShortLabel": "WhatsApp button text on phones",
+    "form.whatsappShortLabel": "Short WhatsApp button text",
     "form.note": "Reassuring line under the buttons",
 
     "channels.eyebrow": "Small label above the heading",
@@ -178,12 +176,13 @@ export const CONTACT_PAGE = {
     "brandCard.promises": "Small tags under the contact rows. Add or delete as you like.",
     "brandCard.a11y": A11Y_HINT,
 
-    "form.step1": "On phones the form is split into three short parts, each with a small numbered label.",
+    "form.requiredNote": "Not shown on phones, only read aloud for blind visitors.",
+    "form.servicesPlaceholder": "Shown in the closed “What do you need?” drop-down. Leave empty to use “Select services”.",
     "form.serviceOptions":
-      "The boxes people tick under “What do you need?”. One choice per row — add, delete or reorder. A last “something else” choice is always added after these.",
+      "The boxes people tick in the “What do you need?” drop-down. One choice per row — add, delete or reorder. A last “something else” choice is always added after these.",
     "form.otherServiceLabel": "Ticking it opens a box where people type the service they need.",
     "form.timeframes": "The choices in the “When do you want to start?” drop-down. One per row — add, delete or reorder.",
-    "form.whatsappShortLabel": "Phones have less room, so a shorter text is used there.",
+    "form.whatsappShortLabel": "Used where the form is narrow. On phones the button is only an icon, and this text is read aloud for blind visitors.",
     "form.note": "While the form is sending, short messages appear in its place.",
 
     "channels.cards": `Add, delete or reorder cards. Three sit side by side; more wrap onto a new row. ${SETTINGS_ICON_NOTE}`,

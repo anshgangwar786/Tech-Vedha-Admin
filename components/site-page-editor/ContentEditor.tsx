@@ -9,7 +9,7 @@
 // field to the bundled copy in jmt-frontend/data (and its copy here) makes it
 // editable with no change to this file.
 
-import type { ElementType, ReactNode } from "react";
+import type { ComponentType, ElementType, ReactNode } from "react";
 import { ArrowDown, ArrowUp, FileText, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ImageField from "@/components/common/ImageField";
@@ -678,6 +678,8 @@ export interface EditorCard {
   title: string;
   hint?: string;
   icon?: ElementType;
+  /** Own editor for the card's `fields`, shown instead of the generated ones. */
+  custom?: ComponentType<{ content: PlainObject; onChange: (update: (prev: PlainObject) => PlainObject) => void }>;
 }
 
 export default function ContentEditor({
@@ -748,6 +750,7 @@ export default function ContentEditor({
       {cards.map((card) => {
         const { key } = card;
         const section = card;
+        const Custom = imagesOnly ? undefined : card.custom;
         const def = page.defaults[key];
         const value = content[key];
         const fields = isPlainObject(def) && !isImageValue(def) && !isCopyValue(def) && !isAccentHeading(def)
@@ -755,7 +758,7 @@ export default function ContentEditor({
               <Fields
                 ctx={ctx}
                 path={[key]}
-                keys={cardKeys(card)}
+                keys={Custom ? [] : cardKeys(card)}
                 def={def}
                 render={(k) => (
                   <Node key={k} ctx={ctx} path={[key, k]} name={k} value={isPlainObject(value) ? value[k] : undefined} def={def[k]} />
@@ -783,6 +786,7 @@ export default function ContentEditor({
             {card.before?.map((k) => (
               <Node key={k} ctx={ctx} path={[k]} name={k} value={content[k]} def={page.defaults[k]} />
             ))}
+            {Custom && <Custom content={content} onChange={onChange} />}
             {fields}
             <div className={imagesOnly ? "hidden" : "flex justify-end pt-2"}>
               <Button

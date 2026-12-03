@@ -279,3 +279,22 @@ export function upgradeLegacyHome(raw: unknown): unknown {
   }
   return changed ? out : raw;
 }
+
+/**
+ * The footer used to have two fixed link columns; it now has a list of them. A document saved in the old shape has
+ * its two columns moved into the list, so nothing saved before the change is lost. Anything else is unchanged.
+ */
+export function upgradeLegacySite(raw: unknown): unknown {
+  if (!isPlainObject(raw) || !isPlainObject(raw.footer)) return raw;
+  const { servicesTitle, serviceLinks, companyTitle, companyLinks, ...footer } = raw.footer;
+  if ([servicesTitle, serviceLinks, companyTitle, companyLinks].every((value) => value === undefined)) return raw;
+  if (!Array.isArray(footer.columns)) {
+    // A missing part is left out, so it keeps its default (mergeContent).
+    const column = (title: unknown, links: unknown) => ({
+      ...(title === undefined ? {} : { title }),
+      ...(links === undefined ? {} : { links }),
+    });
+    footer.columns = [column(servicesTitle, serviceLinks), column(companyTitle, companyLinks)];
+  }
+  return { ...raw, footer };
+}

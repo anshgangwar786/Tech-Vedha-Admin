@@ -3,6 +3,12 @@
     "seo.keywords": "",
     "header.links": {
       "label": "",
+      "href": "",
+      "autoServices": false,
+      "children": []
+    },
+    "header.links[].children": {
+      "label": "",
       "href": ""
     },
     "header.menuServices": {
@@ -10,24 +16,20 @@
       "wing": "",
       "title": "",
       "href": "",
-      "offerings": [
-        {
-          "title": "",
-          "detail": ""
-        }
-      ]
+      "offerings": []
     },
     "header.menuServices[].offerings": {
       "title": "",
-      "detail": ""
+      "detail": "",
+      "href": ""
     },
     "projectForm.serviceOptions": "",
     "projectForm.timeframes": "",
-    "footer.serviceLinks": {
-      "label": "",
-      "href": ""
+    "footer.columns": {
+      "title": "",
+      "links": []
     },
-    "footer.companyLinks": {
+    "footer.columns[].links": {
       "label": "",
       "href": ""
     },

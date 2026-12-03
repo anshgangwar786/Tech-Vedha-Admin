@@ -50,23 +50,28 @@
           "offerings": [
             {
               "title": "SEO",
-              "detail": "Rank higher, grow organic traffic"
+              "detail": "Rank higher, grow organic traffic",
+              "href": ""
             },
             {
               "title": "Meta Ads",
-              "detail": "Facebook and Instagram campaigns"
+              "detail": "Facebook and Instagram campaigns",
+              "href": ""
             },
             {
               "title": "YouTube Marketing",
-              "detail": "Video and channel growth"
+              "detail": "Video and channel growth",
+              "href": ""
             },
             {
               "title": "Email Marketing",
-              "detail": "Targeted global campaigns"
+              "detail": "Targeted global campaigns",
+              "href": ""
             },
             {
               "title": "WhatsApp Marketing",
-              "detail": "Broadcasts and business messaging"
+              "detail": "Broadcasts and business messaging",
+              "href": ""
             }
           ]
         },
@@ -78,23 +83,28 @@
           "offerings": [
             {
               "title": "Android Apps",
-              "detail": "Native, high-performance"
+              "detail": "Native, high-performance",
+              "href": ""
             },
             {
               "title": "iOS Apps",
-              "detail": "Secure, intuitive"
+              "detail": "Secure, intuitive",
+              "href": ""
             },
             {
               "title": "UI/UX Design",
-              "detail": "Interfaces people enjoy"
+              "detail": "Interfaces people enjoy",
+              "href": ""
             },
             {
               "title": "Testing and Launch",
-              "detail": "QA to store release"
+              "detail": "QA to store release",
+              "href": ""
             },
             {
               "title": "Ongoing Support",
-              "detail": "Updates and maintenance"
+              "detail": "Updates and maintenance",
+              "href": ""
             }
           ]
         },
@@ -106,23 +116,28 @@
           "offerings": [
             {
               "title": "Residential",
-              "detail": "Homes, villas, apartments"
+              "detail": "Homes, villas, apartments",
+              "href": ""
             },
             {
               "title": "Retail and Showrooms",
-              "detail": "Shop layout planning"
+              "detail": "Shop layout planning",
+              "href": ""
             },
             {
               "title": "Commercial and Industrial",
-              "detail": "Large-scale planning"
+              "detail": "Large-scale planning",
+              "href": ""
             },
             {
               "title": "2D and 3D Modelling",
-              "detail": "Accurate drawings"
+              "detail": "Accurate drawings",
+              "href": ""
             },
             {
               "title": "BOQ",
-              "detail": "Bill of quantities"
+              "detail": "Bill of quantities",
+              "href": ""
             }
           ]
         },
@@ -134,27 +149,33 @@
           "offerings": [
             {
               "title": "Subscription Software",
-              "detail": "Monthly or yearly, always supported"
+              "detail": "Monthly or yearly, always supported",
+              "href": ""
             },
             {
               "title": "One-time Software",
-              "detail": "Full ownership"
+              "detail": "Full ownership",
+              "href": ""
             },
             {
               "title": "Threat Detection",
-              "detail": "Prevention and monitoring"
+              "detail": "Prevention and monitoring",
+              "href": ""
             },
             {
               "title": "Network and Data Protection",
-              "detail": "Secure your assets"
+              "detail": "Secure your assets",
+              "href": ""
             },
             {
               "title": "Compliance and Risk",
-              "detail": "Stay audit-ready"
+              "detail": "Stay audit-ready",
+              "href": ""
             }
           ]
         }
       ],
+      "autoServices": false,
       "servicesNote": "Why manage four vendors? One partner designs, builds, secures and markets it.",
       "servicesLinkLabel": "See how it fits together",
       "servicesLinkHref": "/#why",
@@ -162,11 +183,15 @@
       "links": [
         {
           "label": "About",
-          "href": "/about"
+          "href": "/about",
+          "autoServices": false,
+          "children": []
         },
         {
           "label": "Contact",
-          "href": "/contact"
+          "href": "/contact",
+          "autoServices": false,
+          "children": []
         }
       ],
       "ctaLabel": "Start a project",
@@ -184,8 +209,8 @@
     "projectForm": {
       "title": "Send an enquiry",
       "requiredNote": "Fields marked * are required.",
-      "step1": "What you need",
       "servicesLabel": "What do you need?",
+      "servicesPlaceholder": "Select services",
       "serviceOptions": [
         "Digital Marketing",
         "App Development",
@@ -194,7 +219,6 @@
       ],
       "otherServiceLabel": "Others",
       "otherServicePlaceholder": "Tell us the service you need",
-      "step2": "About you",
       "nameLabel": "Your name",
       "namePlaceholder": "Full name",
       "companyLabel": "Company",
@@ -206,7 +230,6 @@
       "emailPlaceholder": "you@company.com",
       "cityLabel": "City / country",
       "cityPlaceholder": "Where is the business?",
-      "step3": "Timing and details",
       "timeframeLabel": "When do you want to start?",
       "timeframePlaceholder": "Select a timeframe",
       "timeframes": [
@@ -294,38 +317,44 @@
     "whatsappButtonLabel": "Chat on WhatsApp",
     "footer": {
       "text": "Your trusted partner for complete IT solutions.",
-      "servicesTitle": "Services",
-      "serviceLinks": [
+      "columns": [
         {
-          "label": "Digital Marketing",
-          "href": "/services/digital-marketing"
+          "title": "Services",
+          "links": [
+            {
+              "label": "Digital Marketing",
+              "href": "/services/digital-marketing"
+            },
+            {
+              "label": "App Development",
+              "href": "/services/app-development"
+            },
+            {
+              "label": "CAD Design and Planning",
+              "href": "/#service-cad"
+            },
+            {
+              "label": "Software and Cybersecurity",
+              "href": "/#service-software"
+            }
+          ]
         },
         {
-          "label": "App Development",
-          "href": "/services/app-development"
-        },
-        {
-          "label": "CAD Design and Planning",
-          "href": "/#service-cad"
-        },
-        {
-          "label": "Software and Cybersecurity",
-          "href": "/#service-software"
-        }
-      ],
-      "companyTitle": "Company",
-      "companyLinks": [
-        {
-          "label": "Work",
-          "href": "/#work"
-        },
-        {
-          "label": "About",
-          "href": "/about"
-        },
-        {
-          "label": "Contact",
-          "href": "/contact"
+          "title": "Company",
+          "links": [
+            {
+              "label": "Work",
+              "href": "/#work"
+            },
+            {
+              "label": "About",
+              "href": "/about"
+            },
+            {
+              "label": "Contact",
+              "href": "/contact"
+            }
+          ]
         }
       ],
       "contactTitle": "Contact",
@@ -334,8 +363,6 @@
       "copyright": "© {year} {name}",
       "legalLinks": [],
       "a11y": {
-        "servicesNav": "Services",
-        "companyNav": "Company",
         "legalNav": "Legal"
       }
     },
@@ -1765,8 +1792,8 @@
     "form": {
       "title": "Send an enquiry",
       "requiredNote": "Fields marked * are required.",
-      "step1": "What you need",
       "servicesLabel": "What do you need?",
+      "servicesPlaceholder": "Select services",
       "serviceOptions": [
         "Digital Marketing",
         "App Development",
@@ -1775,7 +1802,6 @@
       ],
       "otherServiceLabel": "Others",
       "otherServicePlaceholder": "Tell us the service you need",
-      "step2": "About you",
       "nameLabel": "Your name",
       "namePlaceholder": "Full name",
       "companyLabel": "Company",
@@ -1787,7 +1813,6 @@
       "emailPlaceholder": "you@company.com",
       "cityLabel": "City / country",
       "cityPlaceholder": "Where is the business?",
-      "step3": "Timing and details",
       "timeframeLabel": "When do you want to start?",
       "timeframePlaceholder": "Select a timeframe",
       "timeframes": [
