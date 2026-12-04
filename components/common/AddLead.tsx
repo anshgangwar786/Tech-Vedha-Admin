@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { LEAD_OUTCOMES, LEAD_STATUS_LABEL, leadStatusChoices } from "@/app/lib/constants/leadStatus";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -13,6 +14,7 @@ import {
   SelectValue,
   SelectContent,
   SelectItem,
+  SelectSeparator,
 } from "@/components/ui/select";
 
 interface NewLeadPayload {
@@ -157,10 +159,12 @@ export default function AddLeadForm({ onCreate }: Props) {
             <SelectValue placeholder="Select status" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="new">New</SelectItem>
-            <SelectItem value="contacted">Contacted</SelectItem>
-            <SelectItem value="converted">Converted</SelectItem>
-            <SelectItem value="lost">Lost</SelectItem>
+            {leadStatusChoices(form.status).map((s) => (
+              <Fragment key={s}>
+                {s === LEAD_OUTCOMES[0] && <SelectSeparator />}
+                <SelectItem value={s}>{LEAD_STATUS_LABEL[s]}</SelectItem>
+              </Fragment>
+            ))}
           </SelectContent>
         </Select>
       </div>

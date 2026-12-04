@@ -22,6 +22,7 @@ export const ROUTE_ACCESS: readonly RouteRule[] = [
   // Leads
   ["/dashboard/leads", P.LEADS_VIEW],
   ["/dashboard/whatsapp-clicks", P.LEADS_VIEW],
+  ["/dashboard/page-performance", P.LEADS_VIEW],
   ["/dashboard/applications", P.APPLICATIONS_VIEW],
 
   // Administration

@@ -21,11 +21,15 @@ enum PublishStatus {
   published
 }
 
+// Pipeline order. Keep in step with app/lib/constants/leadStatus.ts.
 enum LeadStatus {
   new
-  contacted
-  converted
+  not_answered
+  call_answered
+  potential
+  won
   lost
+  service_not_providing
 }
 
 // ─────────────────────────── Models ───────────────────────────
@@ -163,6 +167,20 @@ model WhatsappClick {
 
   @@index([createdAt])
   @@map("whatsapp_clicks")
+}
+
+// Website page visits, one row per page per day (India time), for the Page Performance report.
+// Counted by Tech-Vedha-frontend (lib/pageViewTracking.ts): once per page per browser tab.
+model PageView {
+  id    Int      @id @default(autoincrement())
+  // Website page ("/services/seo")
+  path  String   @db.VarChar(200)
+  day   DateTime @db.Date
+  views Int      @default(0)
+
+  @@unique([path, day])
+  @@index([day])
+  @@map("page_views")
 }
 
 model Otp {

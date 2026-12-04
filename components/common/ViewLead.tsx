@@ -1,6 +1,7 @@
 "use client";
 
 import { Lead } from "@/app/types/lead";
+import { LEAD_STATUS_LABEL } from "@/app/lib/constants/leadStatus";
 import { SERVICES_REQUESTED_LABEL } from "@/utils/leadForm";
 import { PAGE_LABEL, PAGE_URL_LABEL, leadPage } from "@/utils/leadPage";
 
@@ -48,7 +49,7 @@ export default function ViewLead({ lead }: ViewLeadProps) {
         <Item label="Submitted From" value={lead.leadSource || "-"} />
         {page && <Item label="Page" value={pageUrl && pageUrl !== page ? `${page} (${pageUrl})` : page} />}
 
-        <Item label="Status" value={lead.status} badge={true} />
+        <Item label="Status" value={LEAD_STATUS_LABEL[lead.status] ?? lead.status} badge={true} />
 
         <Item
           label="Created At"
@@ -115,7 +116,7 @@ function Item({
       <span className="text-muted-foreground text-sm shrink-0">{label}</span>
 
       {badge ? (
-        <span className="px-3 py-1 text-xs rounded-full border bg-muted text-foreground-light capitalize">
+        <span className="px-3 py-1 text-xs rounded-full border bg-muted text-foreground-light">
           {value}
         </span>
       ) : (

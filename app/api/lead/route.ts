@@ -10,7 +10,7 @@ import { PERMISSIONS } from "@/app/lib/constants/permissions";
 import { JOIN_LEAD_SOURCE } from "@/utils/joinForm";
 import { isJoinSource, leadSourceError } from "@/app/lib/utils/leadSource";
 import { normalizePhoneNumber, validateLeadFields } from "@/utils/leadForm";
-import { PAGE_LABEL, pageLabel } from "@/utils/leadPage";
+import { PAGE_LABEL, PAGE_URL_LABEL, pageLabel } from "@/utils/leadPage";
 
 /**
  * Every website page leads came from, as readable flags ("Home page", "Service page: SEO") with their counts.
@@ -186,9 +186,8 @@ export async function GET(req: NextRequest) {
     // Filter parameters — an invalid status value would make Prisma throw on
     // the enum, so treat it as matching nothing instead.
     const status = searchParams.get("status");
-    const LEAD_STATUSES = ["new", "contacted", "converted", "lost"];
     const source = searchParams.get("source");
-    const noMatch = (status !== null && !LEAD_STATUSES.includes(status)) || isJoinSource(source);
+    const noMatch = (status !== null && !(Object.values(LeadStatus) as string[]).includes(status)) || isJoinSource(source);
 
     const query: Prisma.LeadWhereInput = { leadSource: { not: JOIN_LEAD_SOURCE } };
     if (status) {
@@ -209,6 +208,20 @@ export async function GET(req: NextRequest) {
       query.AND = [
         ...(Array.isArray(query.AND) ? query.AND : query.AND ? [query.AND] : []),
         { OR: values.map((value) => ({ formData: { path: `$."${PAGE_LABEL}"`, equals: value } })) },
+      ];
+    }
+
+    // Exact website path (Page performance → a page's leads). Newer leads keep it in "Page URL", older ones in "Page".
+    const pagePath = (searchParams.get("pagePath") ?? "").trim().slice(0, 200);
+    if (pagePath.startsWith("/")) {
+      query.AND = [
+        ...(Array.isArray(query.AND) ? query.AND : query.AND ? [query.AND] : []),
+        {
+          OR: [
+            { formData: { path: `$."${PAGE_URL_LABEL}"`, equals: pagePath } },
+            { formData: { path: `$."${PAGE_LABEL}"`, equals: pagePath } },
+          ],
+        },
       ];
     }
 

@@ -5,6 +5,7 @@ import { hasPermission } from "@/app/lib/utils/authorization";
 import { getCurrentUser } from "@/app/lib/utils/getCurrentUser";
 import { PERMISSIONS } from "@/app/lib/constants/permissions";
 import { JOIN_LEAD_SOURCE } from "@/utils/joinForm";
+import { LEAD_STATUSES, type LeadStatus } from "@/app/lib/constants/leadStatus";
 import { SITE_PAGES as SITE_PAGE_REGISTRY, SITE_PAGE_KEYS } from "@/app/lib/content/site-pages";
 
 const ACTIVITY_DAYS = 30;
@@ -23,9 +24,10 @@ const istDay = new Intl.DateTimeFormat("en-CA", {
 // Tech Vedha site content (app/lib/content/site-pages.ts).
 const SITE_PAGES = SITE_PAGE_KEYS.map((key) => ({ key, title: SITE_PAGE_REGISTRY[key].title }));
 
-type StatusCounts = Record<"new" | "contacted" | "converted" | "lost", number>;
+type StatusCounts = Record<LeadStatus, number>;
 
-const emptyStatusCounts = (): StatusCounts => ({ new: 0, contacted: 0, converted: 0, lost: 0 });
+const emptyStatusCounts = (): StatusCounts =>
+  Object.fromEntries(LEAD_STATUSES.map((s) => [s, 0])) as StatusCounts;
 
 const sumCounts = (counts: StatusCounts) => Object.values(counts).reduce((sum, n) => sum + n, 0);
 

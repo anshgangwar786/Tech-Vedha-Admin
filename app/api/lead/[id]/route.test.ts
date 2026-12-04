@@ -27,6 +27,6 @@ describe("PUT /api/lead/[id]", () => {
   it("should save a normal source and keep one saved earlier", async () => {
     expect((await put({ leadSource: " Referral " })).status).toBe(200);
     expect(prismaMock.lead.update.mock.calls[0][0].data.leadSource).toBe("Referral");
-    expect((await put({ leadSource: "Join", status: "contacted" })).status).toBe(200);
+    expect((await put({ leadSource: "Join", status: "call_answered" })).status).toBe(200);
   });
 });

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Edit, Plus, Trash2, Search, View, ChevronLeft, ChevronRight, Phone, Mail, MapPin } from "lucide-react";
+import { Fragment, Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Edit, Plus, Trash2, Search, View, ChevronLeft, ChevronRight, Phone, Mail, MapPin, X } from "lucide-react";
 import { PAGE_LABEL, PAGE_URL_LABEL, leadPage } from "@/utils/leadPage";
 import { Input } from "@/components/ui/input";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
@@ -9,6 +10,7 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -43,9 +45,14 @@ import {
 import AddLeadForm from "@/components/common/AddLead";
 import { usePermissions } from "@/components/common/PermissionsProvider";
 import { PERMISSIONS } from "@/app/lib/constants/permissions";
+import {
+  LEAD_OUTCOMES,
+  leadStatusChoices,
+  LEAD_STATUS_CLASS,
+  LEAD_STATUS_LABEL,
+  type LeadStatus,
+} from "@/app/lib/constants/leadStatus";
 
-type LeadStatus = Lead["status"];
-const LEAD_STATUSES: LeadStatus[] = ["new", "contacted", "converted", "lost"];
 
 interface SourceOption {
   source: string;
@@ -74,16 +81,26 @@ interface PaginationInfo {
   hasPrevPage: boolean;
 }
 
+// useSearchParams needs a Suspense boundary to prerender.
 export default function LeadsPage() {
+  return (
+    <Suspense fallback={null}>
+      <LeadsPageContent />
+    </Suspense>
+  );
+}
+
+function LeadsPageContent() {
+  const router = useRouter();
+  // Set when arriving from Page performance: only leads sent from this website path.
+  const pagePath = useSearchParams().get("pagePath")?.trim() ?? "";
   // leads.view opens this page; changing, adding or deleting needs leads.manage.
   const { can } = usePermissions();
   const canManage = can(PERMISSIONS.LEADS_MANAGE);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [filteredLeads, setFilteredLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState<
-    "all" | "new" | "contacted" | "converted" | "lost"
-  >("all");
+  const [status, setStatus] = useState<"all" | LeadStatus>("all");
   const [search, setSearch] = useState("");
   // The table filters once typing pauses, not on every keystroke
   const [debouncedSearch] = useDebouncedValue(search);
@@ -123,6 +140,9 @@ export default function LeadsPage() {
       }
       if (pageFilter !== "all") {
         params.append("leadPage", pageFilter);
+      }
+      if (pagePath) {
+        params.append("pagePath", pagePath);
       }
       // Searched on the server, across every lead (not only this page).
       if (debouncedSearch.trim()) {
@@ -166,7 +186,7 @@ export default function LeadsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount/dependency change; the fetcher sets state
     fetchLeads(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, sourceFilter, pageFilter, debouncedSearch]);
+  }, [status, sourceFilter, pageFilter, debouncedSearch, pagePath]);
 
   // The server applies every filter; the list on screen is exactly what it returned.
   useEffect(() => {
@@ -219,7 +239,7 @@ export default function LeadsPage() {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.message || "Failed to update status");
       }
-      toast.success(`Marked as ${next.charAt(0).toUpperCase() + next.slice(1)}`);
+      toast.success(`Marked as ${LEAD_STATUS_LABEL[next]}`);
       // Under a status filter the lead no longer belongs on this page.
       if (status !== "all") fetchLeads(pagination.currentPage);
     } catch (error) {
@@ -236,19 +256,80 @@ export default function LeadsPage() {
     setDrawerOpen(true);
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "converted":
-        return "border border-brand/30 bg-brand/10 text-brand-link";
-      case "contacted":
-        return "border bg-secondary text-foreground-light";
-      case "lost":
-        return "border border-destructive/30 bg-destructive/10 text-destructive";
-      case "new":
-      default:
-        return "border border-warning/30 bg-warning/10 text-warning";
-    }
-  };
+  const getStatusColor = (status: LeadStatus) => LEAD_STATUS_CLASS[status] ?? LEAD_STATUS_CLASS.new;
+
+  /** Status pill that changes the status in place. */
+  const renderStatusSelect = (lead: Lead) => (
+    <Select
+      value={lead.status}
+      onValueChange={(value) => handleStatusChange(lead, value as LeadStatus)}
+      disabled={!canManage || updatingId === lead._id}
+    >
+      <SelectTrigger
+        className={`!h-7 w-full max-w-[148px] rounded-full px-2.5 text-xs font-medium ${getStatusColor(lead.status)}`}
+        aria-label={`Status for ${lead.name}`}
+      >
+        <SelectValue placeholder="Set status" />
+      </SelectTrigger>
+      <SelectContent>
+        {leadStatusChoices(lead.status).map((s) => (
+          <Fragment key={s}>
+            {s === LEAD_OUTCOMES[0] && <SelectSeparator />}
+            <SelectItem value={s} className="text-xs">
+              {LEAD_STATUS_LABEL[s]}
+            </SelectItem>
+          </Fragment>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
+  /** View / Edit / Delete buttons. */
+  const renderActions = (lead: Lead, className = "") => (
+    <div className={`flex items-center gap-1 ${className}`}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        title="View"
+        aria-label="View lead"
+        onClick={() => openView(lead)}
+        className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
+      >
+        <View className="h-4 w-4" />
+      </Button>
+      {canManage && (
+        <>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            title="Edit"
+            aria-label="Edit lead"
+            onClick={() => {
+              setEditLead(lead);
+              setViewLead(null);
+              setDrawerOpen(true);
+            }}
+            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
+          >
+            <Edit className="h-4 w-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            title="Delete"
+            aria-label="Delete lead"
+            onClick={() => handleDelete(lead._id)}
+            className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        </>
+      )}
+    </div>
+  );
 
   const handleCreateLead = async (lead: unknown) => {
     try {
@@ -362,6 +443,24 @@ export default function LeadsPage() {
           <p className="text-sm text-muted-foreground">Manage your incoming leads</p>
         </div>
 
+        {pagePath && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-muted-foreground">Showing leads sent from</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/10 py-0.5 pl-2.5 pr-1 text-xs font-medium text-brand-link">
+              <MapPin className="h-3 w-3 shrink-0" />
+              {pagePath}
+              <button
+                type="button"
+                onClick={() => router.replace("/dashboard/leads")}
+                className="rounded-full p-0.5 hover:bg-brand/20"
+                aria-label="Show leads from every page"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          </div>
+        )}
+
         {/* Filters and Actions */}
         <div className="flex flex-col sm:flex-row items-center gap-4">
           <div className="relative flex-1 w-full">
@@ -385,18 +484,12 @@ export default function LeadsPage() {
               <SelectItem value="all" className="">
                 All Status
               </SelectItem>
-              <SelectItem value="new" className="">
-                New
-              </SelectItem>
-              <SelectItem value="contacted" className="">
-                Contacted
-              </SelectItem>
-              <SelectItem value="converted" className="">
-                Converted
-              </SelectItem>
-              <SelectItem value="lost" className="">
-                Lost
-              </SelectItem>
+              {leadStatusChoices(status).map((s) => (
+                <Fragment key={s}>
+                  {s === LEAD_OUTCOMES[0] && <SelectSeparator />}
+                  <SelectItem value={s}>{LEAD_STATUS_LABEL[s]}</SelectItem>
+                </Fragment>
+              ))}
             </SelectContent>
           </Select>
 
@@ -460,12 +553,12 @@ export default function LeadsPage() {
 
         {/* Leads Table — 5 columns with capped widths so it fits without
             sideways scrolling; Actions stays pinned right if the screen is narrow. */}
-        <div className="rounded-lg border bg-card p-2 sm:p-4">
-          <Table className="min-w-[760px] table-fixed">
+        <div className="hidden rounded-lg border bg-card p-4 lg:block">
+          <Table className="min-w-[800px] table-fixed">
             <colgroup>
               <col className="w-[28%]" />
               <col />
-              <col className="w-[132px]" />
+              <col className="w-[168px]" />
               <col className="w-[112px]" />
               <col className="w-[116px]" />
             </colgroup>
@@ -589,25 +682,7 @@ export default function LeadsPage() {
 
                       {/* Status: change it right here */}
                       <TableCell className="align-top" onClick={(e) => e.stopPropagation()}>
-                        <Select
-                          value={lead.status}
-                          onValueChange={(value) => handleStatusChange(lead, value as LeadStatus)}
-                          disabled={!canManage || updatingId === lead._id}
-                        >
-                          <SelectTrigger
-                            className={`!h-7 w-[118px] rounded-full px-2.5 text-xs font-medium ${getStatusColor(lead.status)}`}
-                            aria-label={`Status for ${lead.name}`}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {LEAD_STATUSES.map((s) => (
-                              <SelectItem key={s} value={s} className="text-xs">
-                                {s.charAt(0).toUpperCase() + s.slice(1)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        {renderStatusSelect(lead)}
                       </TableCell>
 
                       {/* Created: short date + time, full timestamp on hover */}
@@ -623,49 +698,7 @@ export default function LeadsPage() {
                         className="sticky right-0 align-top bg-card group-hover:bg-muted transition-colors"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="flex items-center justify-center gap-1">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            title="View"
-                            aria-label="View lead"
-                            onClick={() => openView(lead)}
-                            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-                          >
-                            <View className="h-4 w-4" />
-                          </Button>
-                          {canManage && (
-                          <>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            title="Edit"
-                            aria-label="Edit lead"
-                            onClick={() => {
-                              setEditLead(lead);
-                              setViewLead(null);
-                              setDrawerOpen(true);
-                            }}
-                            className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            title="Delete"
-                            aria-label="Delete lead"
-                            onClick={() => handleDelete(lead._id)}
-                            className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                          </>
-                          )}
-                        </div>
+                        {renderActions(lead, "justify-center")}
                       </TableCell>
                     </TableRow>
                   );
@@ -673,7 +706,7 @@ export default function LeadsPage() {
               ) : (
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    {debouncedSearch || status !== "all" || sourceFilter !== "all" || pageFilter !== "all"
+                    {debouncedSearch || pagePath || status !== "all" || sourceFilter !== "all" || pageFilter !== "all"
                       ? "No leads found matching your filters"
                       : "No leads found"}
                   </TableCell>
@@ -682,6 +715,91 @@ export default function LeadsPage() {
             </TableBody>
           </Table>
         </div>
+
+        {/* Phones and tablets: one card per lead instead of a sideways-scrolling table. */}
+        <div className="divide-y rounded-lg border bg-card lg:hidden">
+          {loading ? (
+            Array.from({ length: 5 }).map((_, index) => (
+              <div key={`m-skeleton-${index}`} className="space-y-2 p-4">
+                <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-48 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-40 animate-pulse rounded bg-muted" />
+                <div className="h-7 w-28 animate-pulse rounded-full bg-muted" />
+              </div>
+            ))
+          ) : filteredLeads.length > 0 ? (
+            filteredLeads.map((lead) => {
+              const { topic, details } = splitFormData(lead.formData);
+              const page = leadPage(lead.formData);
+              const { day, time } = formatDateParts(lead.createdAt);
+              return (
+                <div
+                  key={lead._id}
+                  onClick={() => openView(lead)}
+                  className="flex cursor-pointer flex-col gap-2 p-4 transition-colors hover:bg-muted/40"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 truncate text-sm font-medium text-foreground-light" title={lead.name}>
+                      {lead.name}
+                    </span>
+                    <span className="shrink-0 text-right text-xs text-muted-foreground" title={formatDate(lead.createdAt)}>
+                      {day} · {time}
+                    </span>
+                  </div>
+
+                  <div className="flex min-w-0 flex-col gap-0.5" onClick={(e) => e.stopPropagation()}>
+                    {lead.email && (
+                      <a
+                        href={`mailto:${lead.email}`}
+                        className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        <Mail className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{lead.email}</span>
+                      </a>
+                    )}
+                    {lead.phoneNo && (
+                      <a
+                        href={`tel:${lead.phoneNo}`}
+                        className="flex w-fit items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        <Phone className="h-3 w-3 shrink-0" />
+                        <span>{lead.phoneNo}</span>
+                      </a>
+                    )}
+                  </div>
+
+                  {(topic || details.length > 0) && (
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      {topic && <span className="line-clamp-2 break-words text-sm text-foreground-light">{topic}</span>}
+                      {details.length > 0 && (
+                        <span className="line-clamp-2 break-words text-xs text-muted-foreground">{details.join(" · ")}</span>
+                      )}
+                    </div>
+                  )}
+
+                  {page && (
+                    <span className="inline-flex w-fit max-w-full items-center gap-1 rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 text-[11px] font-medium text-brand-link">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{page}</span>
+                    </span>
+                  )}
+
+                  <div className="flex items-center justify-between gap-3 pt-1" onClick={(e) => e.stopPropagation()}>
+                    {renderStatusSelect(lead)}
+                    {renderActions(lead)}
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              {debouncedSearch || pagePath || status !== "all" || sourceFilter !== "all" || pageFilter !== "all"
+                ? "No leads found matching your filters"
+                : "No leads found"}
+            </p>
+          )}
+        </div>
+
         <Sheet
           open={drawerOpen}
           onOpenChange={(open) => {

@@ -6,7 +6,7 @@
 export const PAGE_LABEL = "Page";
 export const PAGE_URL_LABEL = "Page URL";
 
-const FIXED_PAGES: Record<string, string> = {
+export const FIXED_PAGES: Record<string, string> = {
   "/": "Home page",
   "/about": "About page",
   "/contact": "Contact page",

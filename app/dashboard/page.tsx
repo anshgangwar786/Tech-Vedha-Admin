@@ -21,9 +21,18 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { usePermissions } from "@/components/common/PermissionsProvider";
 import { cn } from "@/lib/utils";
 import { PERMISSIONS } from "@/app/lib/constants/permissions";
+import {
+  APPLICATION_STATUSES,
+  APPLICATION_STATUS_LABEL,
+  LEAD_STATUSES,
+  LEAD_STATUS_CLASS,
+  LEAD_STATUS_FILL,
+  LEAD_STATUS_LABEL,
+  type LeadStatus,
+} from "@/app/lib/constants/leadStatus";
 import ContactSettingsCard from "@/app/dashboard/_lib/ContactSettingsCard";
 
-type Status = "new" | "contacted" | "converted" | "lost";
+type Status = LeadStatus;
 type StatusCounts = Record<Status, number>;
 
 interface RankedRow {
@@ -79,22 +88,8 @@ interface DashboardData {
 
 const TIME_ZONE = "Asia/Kolkata";
 
-const ENQUIRY_LABELS: Record<Status, string> = { new: "New", contacted: "Contacted", converted: "Converted", lost: "Lost" };
-const APPLICATION_LABELS: Record<Status, string> = { new: "New", contacted: "Contacted", converted: "Hired", lost: "Rejected" };
-
-const STATUS_ORDER: Status[] = ["new", "contacted", "converted", "lost"];
-const STATUS_FILL: Record<Status, string> = {
-  new: "bg-warning",
-  contacted: "bg-chart-2",
-  converted: "bg-success",
-  lost: "bg-muted-foreground/40",
-};
-const STATUS_BADGE: Record<Status, "warning" | "secondary" | "success" | "destructive"> = {
-  new: "warning",
-  contacted: "secondary",
-  converted: "success",
-  lost: "destructive",
-};
+const ENQUIRY_LABELS = LEAD_STATUS_LABEL;
+const APPLICATION_LABELS: Record<Status, string> = { ...LEAD_STATUS_LABEL, ...APPLICATION_STATUS_LABEL };
 
 const plural = (count: number, word: string, many = `${word}s`) => `${count} ${count === 1 ? word : many}`;
 
@@ -566,6 +561,7 @@ function PipelineCard({ data }: { data: DashboardData }) {
             counts={data.enquiries.byStatus}
             total={data.enquiries.total}
             labels={ENQUIRY_LABELS}
+            order={LEAD_STATUSES}
           />
         )}
         {data.applications && (
@@ -575,6 +571,7 @@ function PipelineCard({ data }: { data: DashboardData }) {
             counts={data.applications.byStatus}
             total={data.applications.total}
             labels={APPLICATION_LABELS}
+            order={APPLICATION_STATUSES}
           />
         )}
       </CardContent>
@@ -588,14 +585,18 @@ function PipelineGroup({
   counts,
   total,
   labels,
+  order,
 }: {
   title: string;
   outcome: string;
   counts: StatusCounts;
   total: number;
   labels: Record<Status, string>;
+  order: readonly Status[];
 }) {
-  const rate = total > 0 ? Math.round((counts.converted / total) * 100) : 0;
+  // Leads for services we don't offer don't count against the win rate.
+  const real = total - (counts.service_not_providing ?? 0);
+  const rate = real > 0 ? Math.round(((counts.won ?? 0) / real) * 100) : 0;
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3">
@@ -607,16 +608,16 @@ function PipelineGroup({
         </p>
       </div>
       <div className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
-        {STATUS_ORDER.filter((status) => counts[status] > 0).map((status) => (
-          <span key={status} className={STATUS_FILL[status]} style={{ flexGrow: counts[status], flexBasis: 0 }} />
+        {order.filter((status) => counts[status] > 0).map((status) => (
+          <span key={status} className={LEAD_STATUS_FILL[status]} style={{ flexGrow: counts[status], flexBasis: 0 }} />
         ))}
       </div>
       <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-        {STATUS_ORDER.map((status) => (
+        {order.map((status) => (
           <div key={status} className="flex items-center gap-1.5">
-            <span className={cn("size-2 shrink-0 rounded-[2px]", STATUS_FILL[status])} />
+            <span className={cn("size-2 shrink-0 rounded-[2px]", LEAD_STATUS_FILL[status])} />
             <dt className="text-muted-foreground">{labels[status]}</dt>
-            <dd className="ml-auto font-medium text-foreground tabular-nums">{counts[status]}</dd>
+            <dd className="ml-auto font-medium text-foreground tabular-nums">{counts[status] ?? 0}</dd>
           </div>
         ))}
       </dl>
@@ -680,7 +681,7 @@ function PersonRow({
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span className="truncate text-sm font-medium text-foreground">{person.name}</span>
-            <Badge variant={STATUS_BADGE[person.status]}>{statusLabel}</Badge>
+            <Badge variant="outline" className={LEAD_STATUS_CLASS[person.status]}>{statusLabel}</Badge>
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted-foreground">{detail || "No details given"}</span>
         </span>

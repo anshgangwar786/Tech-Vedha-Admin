@@ -106,10 +106,10 @@ describe("POST /api/lead", () => {
   });
 
   it("should honour a valid status and ignore an unknown one", async () => {
-    await post({ ...validBody, status: "converted" });
+    await post({ ...validBody, status: "won" });
     await post({ ...validBody, status: "hacked" });
 
-    expect(prismaMock.lead.create.mock.calls[0][0].data.status).toBe("converted");
+    expect(prismaMock.lead.create.mock.calls[0][0].data.status).toBe("won");
     expect(prismaMock.lead.create.mock.calls[1][0].data.status).toBe("new");
   });
 
@@ -199,10 +199,10 @@ describe("GET /api/lead", () => {
   });
 
   it("should combine status and source filters while keeping the exclusion", async () => {
-    await get("?status=contacted&source=Website");
+    await get("?status=call_answered&source=Website");
     expect(prismaMock.lead.findMany.mock.calls[0][0].where).toEqual({
       leadSource: { not: JOIN_LEAD_SOURCE },
-      status: "contacted",
+      status: "call_answered",
       AND: [{ leadSource: "Website" }],
     });
   });

@@ -18,25 +18,21 @@ import { usePermissions } from "@/components/common/PermissionsProvider";
 import { PERMISSIONS } from "@/app/lib/constants/permissions";
 import { JOIN_TRADES } from "@/utils/joinForm";
 import type { Lead } from "@/app/types/lead";
+import {
+  APPLICATION_STATUSES,
+  APPLICATION_STATUS_LABEL,
+  LEAD_STATUS_CLASS,
+  LEAD_STATUS_LABEL,
+} from "@/app/lib/constants/leadStatus";
 import { DOCUMENTS_KEY, applicationDocumentUrl, readApplicationDocuments } from "@/app/lib/utils/applicationDocuments";
 
 type Status = Lead["status"];
-const STATUSES: Status[] = ["new", "contacted", "converted", "lost"];
+const STATUSES: readonly Status[] = APPLICATION_STATUSES;
 
 /** Hiring wording for the shared lead statuses. */
-const STATUS_LABEL: Record<Status, string> = {
-  new: "New",
-  contacted: "Contacted",
-  converted: "Hired",
-  lost: "Rejected",
-};
+const STATUS_LABEL: Record<Status, string> = { ...LEAD_STATUS_LABEL, ...APPLICATION_STATUS_LABEL };
 
-const STATUS_CLASS: Record<Status, string> = {
-  new: "border border-warning/30 bg-warning/10 text-warning",
-  contacted: "border bg-secondary text-foreground-light",
-  converted: "border border-brand/30 bg-brand/10 text-brand-link",
-  lost: "border border-destructive/30 bg-destructive/10 text-destructive",
-};
+const STATUS_CLASS = LEAD_STATUS_CLASS;
 
 // formData keys written by app/api/lead/join/route.ts
 const F = {
