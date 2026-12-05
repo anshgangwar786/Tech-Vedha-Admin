@@ -476,8 +476,12 @@ function LeadsPageContent() {
         )}
 
         {/* Filters and Actions */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-center gap-4">
-          <div className="relative flex-1 w-full sm:basis-full lg:basis-auto">
+        {/* Sized by the width it has (container queries), so the sidebar being open or
+            closed is accounted for: stacked on phones, two rows on tablets and small
+            laptops, one row with fixed-width filters when there is room. */}
+        <div className="@container">
+        <div className="grid grid-cols-2 gap-3 @3xl:grid-cols-3 @3xl:gap-4 @6xl:flex @6xl:items-center">
+          <div className="relative col-span-2 min-w-0 @6xl:flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search leads by name, email, phone, company..."
@@ -490,44 +494,15 @@ function LeadsPageContent() {
             />
           </div>
 
-          <MultiSelectFilter
-            allLabel="All Status"
-            options={leadStatusChoices().map((s) => ({
-              value: s,
-              label: LEAD_STATUS_LABEL[s],
-              separatorBefore: s === LEAD_OUTCOMES[0],
-            }))}
-            selected={status}
-            onChange={setStatus}
-            className="w-full sm:w-[180px]"
-          />
-
-          <MultiSelectFilter
-            allLabel="All Sources"
-            options={sources.map(({ source, count }) => ({ value: source, label: source, count }))}
-            selected={sourceFilter}
-            onChange={setSourceFilter}
-            className="w-full sm:w-[220px]"
-            contentClassName="max-w-[min(90vw,420px)]"
-          />
-
-          <MultiSelectFilter
-            allLabel="All Pages"
-            options={pages.map(({ page, count }) => ({ value: page, label: page, count }))}
-            selected={pageFilter}
-            onChange={setPageFilter}
-            className="w-full sm:w-[220px]"
-            contentClassName="max-w-[min(90vw,420px)]"
-          />
-
-          {/* Phones: Apply and Add New share one row. */}
-          <div className="flex w-full gap-3 sm:w-auto sm:gap-4">
+          {/* Narrow: last row, Apply and Add New side by side. Medium: beside the search.
+              Wide: end of the single row. */}
+          <div className="order-last col-span-2 flex gap-3 @3xl:order-none @3xl:col-span-1 @3xl:gap-4 @6xl:order-last @6xl:shrink-0">
           <Button
             type="button"
             variant="outline"
             onClick={applyFilters}
             disabled={loading && !draftChanged}
-            className="relative flex-1 sm:flex-none"
+            className="relative min-w-0 flex-1 @6xl:flex-none"
             title={draftChanged ? "Apply the selected filters" : "Refresh the list"}
           >
             <SlidersHorizontal className="h-4 w-4 mr-2" />
@@ -543,7 +518,7 @@ function LeadsPageContent() {
           {canManage && (
           <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
             <DialogTrigger asChild>
-              <Button className="flex-1 sm:flex-none">
+              <Button className="min-w-0 flex-1 @6xl:flex-none">
                 <Plus className="h-4 w-4 mr-2" />
                 Add New
               </Button>
@@ -567,6 +542,38 @@ function LeadsPageContent() {
           </Dialog>
           )}
           </div>
+
+          <MultiSelectFilter
+            allLabel="All Status"
+            options={leadStatusChoices().map((s) => ({
+              value: s,
+              label: LEAD_STATUS_LABEL[s],
+              separatorBefore: s === LEAD_OUTCOMES[0],
+            }))}
+            selected={status}
+            onChange={setStatus}
+            className="w-full min-w-0 @6xl:w-[180px] @6xl:shrink-0"
+          />
+
+          <MultiSelectFilter
+            allLabel="All Sources"
+            options={sources.map(({ source, count }) => ({ value: source, label: source, count }))}
+            selected={sourceFilter}
+            onChange={setSourceFilter}
+            className="w-full min-w-0 @6xl:w-[220px] @6xl:shrink-0"
+            contentClassName="max-w-[min(90vw,420px)]"
+          />
+
+          <MultiSelectFilter
+            allLabel="All Pages"
+            options={pages.map(({ page, count }) => ({ value: page, label: page, count }))}
+            selected={pageFilter}
+            onChange={setPageFilter}
+            className="col-span-2 w-full min-w-0 @3xl:col-span-1 @6xl:w-[220px] @6xl:shrink-0"
+            contentClassName="max-w-[min(90vw,420px)]"
+          />
+
+        </div>
         </div>
 
         {/* Leads Table — 5 columns with capped widths so it fits without

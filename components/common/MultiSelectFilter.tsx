@@ -58,7 +58,7 @@ export function MultiSelectFilter({
       <DropdownMenuTrigger
         title={title}
         className={cn(
-          "border-input focus-visible:border-brand/60 focus-visible:ring-ring dark:bg-input/30 dark:hover:bg-input/50 flex h-9 items-center justify-between gap-2 rounded-lg border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-2",
+          "min-w-0 overflow-hidden border-input focus-visible:border-brand/60 focus-visible:ring-ring dark:bg-input/30 dark:hover:bg-input/50 flex h-9 items-center justify-between gap-2 rounded-lg border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-2",
           className
         )}
       >
