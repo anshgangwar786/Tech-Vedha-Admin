@@ -207,6 +207,20 @@ describe("GET /api/lead", () => {
     });
   });
 
+  it("should match any of several statuses and sources", async () => {
+    await get("?status=new&status=potential&source=Website&source=Referral");
+    expect(prismaMock.lead.findMany.mock.calls[0][0].where).toEqual({
+      leadSource: { not: JOIN_LEAD_SOURCE },
+      status: { in: ["new", "potential"] },
+      AND: [{ leadSource: { in: ["Website", "Referral"] } }],
+    });
+  });
+
+  it("should return no leads when any requested status is invalid", async () => {
+    await get("?status=new&status=deleted");
+    expect(prismaMock.lead.findMany).not.toHaveBeenCalled();
+  });
+
   it("should require leads.view and pass through a denial", async () => {
     const denied = NextResponse.json({}, { status: 401 });
     requirePermissionMock.mockResolvedValue(denied);

@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import { Search, ChevronLeft, ChevronRight, ArrowUpDown, UserPlus, Eye, EyeOff, Trash2 } from "lucide-react";
+import { Search, ArrowUpDown, UserPlus, Eye, EyeOff, Trash2 } from "lucide-react";
 import { deleteUser, getUserTransferInfo, type UserTransferInfo } from "@/lib/apiCallingUser";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/common/Pagination";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -547,94 +548,19 @@ export default function UsersPage() {
             </TableBody>
           </Table>
 
-          {/* Pagination */}
-          {!loading && pagination.totalPages > 1 && (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6 pt-4 border-t border-border">
-              <div className="text-sm text-muted-foreground">
-                Showing {((pagination.currentPage - 1) * pagination.limit) + 1} to{" "}
-                {Math.min(pagination.currentPage * pagination.limit, pagination.totalCount)} of{" "}
-                {pagination.totalCount} users
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fetchUsers(1)}
-                  disabled={!pagination.hasPrevPage}
-                  className="disabled:opacity-50"
-                >
-                  <ChevronLeft className="h-4 w-4 mr-1" />
-                  First
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fetchUsers(pagination.currentPage - 1)}
-                  disabled={!pagination.hasPrevPage}
-                  className="disabled:opacity-50"
-                >
-                  <ChevronLeft className="h-4 w-4 mr-1" />
-                  Previous
-                </Button>
-                <div className="flex items-center gap-1">
-                  {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (pagination.totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (pagination.currentPage <= 3) {
-                      pageNum = i + 1;
-                    } else if (pagination.currentPage >= pagination.totalPages - 2) {
-                      pageNum = pagination.totalPages - 4 + i;
-                    } else {
-                      pageNum = pagination.currentPage - 2 + i;
-                    }
-                    return (
-                      <Button
-                        key={pageNum}
-                        variant={pagination.currentPage === pageNum ? "default" : "outline"}
-                        size="sm"
-                        onClick={() => fetchUsers(pageNum)}
-                        className={
-                          pagination.currentPage === pageNum
-                            ? ""
-                            : ""
-                        }
-                      >
-                        {pageNum}
-                      </Button>
-                    );
-                  })}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fetchUsers(pagination.currentPage + 1)}
-                  disabled={!pagination.hasNextPage}
-                  className="disabled:opacity-50"
-                >
-                  Next
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fetchUsers(pagination.totalPages)}
-                  disabled={!pagination.hasNextPage}
-                  className="disabled:opacity-50"
-                >
-                  Last
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Summary */}
-          {!loading && users.length > 0 && (
-            <div className="mt-4 text-sm text-muted-foreground">
-              Showing {users.length} of {pagination.totalCount} users
-              {debouncedSearch && " (filtered by search)"}
-            </div>
+          {/* Pagination (the count line shows even with a single page) */}
+          {!loading && (
+            <Pagination
+              framed={false}
+              className="mt-6 pt-4 border-t border-border"
+              currentPage={pagination.currentPage}
+              totalPages={pagination.totalPages}
+              totalCount={pagination.totalCount}
+              limit={pagination.limit}
+              onPageChange={fetchUsers}
+              itemLabel="users"
+              note={debouncedSearch ? " (filtered by search)" : undefined}
+            />
           )}
         </div>
 

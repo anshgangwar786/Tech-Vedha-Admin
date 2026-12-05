@@ -183,28 +183,34 @@ export async function GET(req: NextRequest) {
     const limit = Math.min(100, Math.max(1, intParam(searchParams.get("limit"), 10)));
     const skip = (page - 1) * limit;
 
-    // Filter parameters — an invalid status value would make Prisma throw on
-    // the enum, so treat it as matching nothing instead.
-    const status = searchParams.get("status");
-    const source = searchParams.get("source");
-    const noMatch = (status !== null && !(Object.values(LeadStatus) as string[]).includes(status)) || isJoinSource(source);
+    // Filter parameters. Each may repeat (?status=new&status=potential) to match any of the values.
+    const listParam = (name: string, max = 200) =>
+      [...new Set(searchParams.getAll(name).map((v) => v.trim().slice(0, max)).filter(Boolean))];
+    // An invalid status value would make Prisma throw on the enum, so treat it as matching nothing instead.
+    const statuses = listParam("status");
+    const requestedSources = listParam("source", 500);
+    // The Join Our Crew source is never listed here, so asking only for it matches nothing.
+    const sourceList = requestedSources.filter((s) => !isJoinSource(s));
+    const noMatch =
+      statuses.some((s) => !(Object.values(LeadStatus) as string[]).includes(s)) ||
+      (requestedSources.length > 0 && sourceList.length === 0);
 
     const query: Prisma.LeadWhereInput = { leadSource: { not: JOIN_LEAD_SOURCE } };
-    if (status) {
-      query.status = status as LeadStatus;
+    if (statuses.length) {
+      query.status = statuses.length === 1 ? (statuses[0] as LeadStatus) : { in: statuses as LeadStatus[] };
     }
-    // Exact source, as listed in `sources` below (Source filter in the dashboard).
-    if (source) {
+    // Exact sources, as listed in `sources` below (Source filter in the dashboard).
+    if (sourceList.length) {
       // AND keeps the exclusion above: MySQL matches sources case-insensitively.
-      query.AND = [{ leadSource: source }];
+      query.AND = [{ leadSource: sourceList.length === 1 ? sourceList[0] : { in: sourceList } }];
     }
 
     // Website page the lead came from (Page filter in the dashboard), matching both its readable flag and any
     // older leads that saved only the path.
-    const pageFilter = (searchParams.get("leadPage") ?? "").trim().slice(0, 200);
+    const pageFilters = listParam("leadPage");
     const pages = await leadPages();
-    if (pageFilter) {
-      const values = pages.find((p) => p.page === pageFilter)?.values ?? [pageFilter];
+    if (pageFilters.length) {
+      const values = pageFilters.flatMap((f) => pages.find((p) => p.page === f)?.values ?? [f]);
       query.AND = [
         ...(Array.isArray(query.AND) ? query.AND : query.AND ? [query.AND] : []),
         { OR: values.map((value) => ({ formData: { path: `$."${PAGE_LABEL}"`, equals: value } })) },

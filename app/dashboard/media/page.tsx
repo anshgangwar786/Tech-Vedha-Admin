@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { toApiError } from "@/app/dashboard/_lib/api-error";
+import { Pagination } from "@/components/common/Pagination";
 import { RevalidateButton } from "@/components/common/RevalidateButton";
 import { Asset } from "@/app/types/media";
 import { deleteFileFromMedia, uploadFileToMedia } from "@/app/lib/utils/media";
@@ -235,30 +236,17 @@ export default function MediaLibrary() {
 
         {/* PAGINATION */}
         {pagination.totalPages > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
-            <span className="text-sm text-muted-foreground">
-              Page {pagination.currentPage} of {pagination.totalPages} •{" "}
-              {pagination.totalCount} files
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={!pagination.hasPrevPage || loading}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="h-8 px-3 text-sm rounded-md border border-border-strong bg-background text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={!pagination.hasNextPage || loading}
-                onClick={() => setPage((p) => p + 1)}
-                className="h-8 px-3 text-sm rounded-md border border-border-strong bg-background text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+          <Pagination
+            framed={false}
+            className="mt-6"
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalCount={pagination.totalCount}
+            limit={24}
+            onPageChange={setPage}
+            disabled={loading}
+            itemLabel="files"
+          />
         )}
 
         {/* MODAL */}

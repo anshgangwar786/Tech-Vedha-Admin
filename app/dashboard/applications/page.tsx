@@ -6,9 +6,10 @@
 // status and deletes.
 
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, FileText, MessageCircle, Paperclip, Phone, Search, Trash2, View } from "lucide-react";
+import { FileText, MessageCircle, Paperclip, Phone, Search, Trash2, View } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
+import { Pagination } from "@/components/common/Pagination";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -440,36 +441,14 @@ export default function ApplicationsPage() {
 
         {/* Pagination */}
         {!loading && pagination.totalPages > 1 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-lg border bg-card p-4">
-            <div className="text-sm text-muted-foreground">
-              Showing {(pagination.currentPage - 1) * pagination.limit + 1} to{" "}
-              {Math.min(pagination.currentPage * pagination.limit, pagination.totalCount)} of {pagination.totalCount}{" "}
-              applications
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fetchApplications(pagination.currentPage - 1)}
-                disabled={!pagination.hasPrevPage}
-              >
-                <ChevronLeft className="h-4 w-4 mr-1" />
-                Previous
-              </Button>
-              <span className="text-sm tabular-nums text-muted-foreground">
-                {pagination.currentPage} / {pagination.totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fetchApplications(pagination.currentPage + 1)}
-                disabled={!pagination.hasNextPage}
-              >
-                Next
-                <ChevronRight className="h-4 w-4 ml-1" />
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalCount={pagination.totalCount}
+            limit={pagination.limit}
+            onPageChange={fetchApplications}
+            itemLabel="applications"
+          />
         )}
 
         {/* Detail drawer */}

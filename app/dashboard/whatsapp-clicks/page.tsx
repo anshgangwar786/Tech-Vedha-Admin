@@ -6,8 +6,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, MessageCircle, RefreshCw } from "lucide-react";
+import { MessageCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { Pagination } from "@/components/common/Pagination";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -211,24 +212,15 @@ export default function WhatsappClicksPage() {
         </div>
 
         {data && data.pagination.totalPages > 1 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-lg border bg-card p-4">
-            <div className="text-center text-sm text-muted-foreground sm:text-left">
-              Showing {(data.pagination.currentPage - 1) * data.pagination.limit + 1} to{" "}
-              {Math.min(data.pagination.currentPage * data.pagination.limit, data.pagination.totalCount)} of{" "}
-              {data.pagination.totalCount} clicks
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button variant="outline" size="sm" disabled={!data.pagination.hasPrevPage || loading} onClick={() => setPage((p) => p - 1)}>
-                <ChevronLeft className="h-4 w-4" /> Previous
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                Page {data.pagination.currentPage} of {data.pagination.totalPages}
-              </span>
-              <Button variant="outline" size="sm" disabled={!data.pagination.hasNextPage || loading} onClick={() => setPage((p) => p + 1)}>
-                Next <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            currentPage={data.pagination.currentPage}
+            totalPages={data.pagination.totalPages}
+            totalCount={data.pagination.totalCount}
+            limit={data.pagination.limit}
+            onPageChange={setPage}
+            disabled={loading}
+            itemLabel="clicks"
+          />
         )}
       </div>
     </div>

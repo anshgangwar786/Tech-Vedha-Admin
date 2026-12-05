@@ -2,10 +2,9 @@
 
 import { Fragment, Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Edit, Plus, Trash2, Search, View, ChevronLeft, ChevronRight, Phone, Mail, MapPin, X } from "lucide-react";
+import { Edit, Plus, Trash2, Search, SlidersHorizontal, View, Phone, Mail, MapPin, X } from "lucide-react";
 import { PAGE_LABEL, PAGE_URL_LABEL, leadPage } from "@/utils/leadPage";
 import { Input } from "@/components/ui/input";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import {
   Select,
   SelectContent,
@@ -14,7 +13,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Pagination } from "@/components/common/Pagination";
 import { Button } from "@/components/ui/button";
+import { MultiSelectFilter } from "@/components/common/MultiSelectFilter";
 import {
   Table,
   TableBody,
@@ -100,15 +101,35 @@ function LeadsPageContent() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [filteredLeads, setFilteredLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState<"all" | LeadStatus>("all");
+  // Filters pick several values; an empty list means "All".
+  const [status, setStatus] = useState<string[]>([]);
   const [search, setSearch] = useState("");
-  // The table filters once typing pauses, not on every keystroke
-  const [debouncedSearch] = useDebouncedValue(search);
-  const [sourceFilter, setSourceFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState<string[]>([]);
   const [sources, setSources] = useState<SourceOption[]>([]);
   // Website page the lead was sent from ("Home page", "Service page: SEO").
-  const [pageFilter, setPageFilter] = useState("all");
+  const [pageFilter, setPageFilter] = useState<string[]>([]);
   const [pages, setPages] = useState<{ page: string; count: number }[]>([]);
+  // The inputs above are drafts; the list is only fetched with these, set by Apply.
+  const [applied, setApplied] = useState({
+    status: [] as string[],
+    source: [] as string[],
+    page: [] as string[],
+    search: "",
+  });
+  const sameValues = (a: string[], b: string[]) => a.length === b.length && a.every((v) => b.includes(v));
+  const draftChanged =
+    !sameValues(status, applied.status) ||
+    !sameValues(sourceFilter, applied.source) ||
+    !sameValues(pageFilter, applied.page) ||
+    search.trim() !== applied.search;
+  const hasActiveFilters =
+    !!applied.search || !!pagePath || applied.status.length > 0 || applied.source.length > 0 || applied.page.length > 0;
+  const applyFilters = () => {
+    const next = { status, source: sourceFilter, page: pageFilter, search: search.trim() };
+    // Re-applying the same filters still refreshes the list.
+    if (!draftChanged) fetchLeads(1);
+    else setApplied(next);
+  };
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [pagination, setPagination] = useState<PaginationInfo>({
     currentPage: 1,
@@ -132,21 +153,15 @@ function LeadsPageContent() {
         limit: "10",
       });
       
-      if (status !== "all") {
-        params.append("status", status);
-      }
-      if (sourceFilter !== "all") {
-        params.append("source", sourceFilter);
-      }
-      if (pageFilter !== "all") {
-        params.append("leadPage", pageFilter);
-      }
+      applied.status.forEach((s) => params.append("status", s));
+      applied.source.forEach((s) => params.append("source", s));
+      applied.page.forEach((p) => params.append("leadPage", p));
       if (pagePath) {
         params.append("pagePath", pagePath);
       }
       // Searched on the server, across every lead (not only this page).
-      if (debouncedSearch.trim()) {
-        params.append("search", debouncedSearch.trim());
+      if (applied.search) {
+        params.append("search", applied.search);
       }
 
       const res = await fetch(`/api/lead?${params.toString()}`);
@@ -181,12 +196,11 @@ function LeadsPageContent() {
     }
   };
 
-  // Runs on mount and whenever a filter changes.
+  // Runs on mount and whenever filters are applied.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount/dependency change; the fetcher sets state
     fetchLeads(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, sourceFilter, pageFilter, debouncedSearch, pagePath]);
+  }, [applied, pagePath]);
 
   // The server applies every filter; the list on screen is exactly what it returned.
   useEffect(() => {
@@ -241,7 +255,7 @@ function LeadsPageContent() {
       }
       toast.success(`Marked as ${LEAD_STATUS_LABEL[next]}`);
       // Under a status filter the lead no longer belongs on this page.
-      if (status !== "all") fetchLeads(pagination.currentPage);
+      if (applied.status.length > 0) fetchLeads(pagination.currentPage);
     } catch (error) {
       apply(previous);
       toast.error(error instanceof Error ? error.message : "Failed to update status");
@@ -462,71 +476,74 @@ function LeadsPageContent() {
         )}
 
         {/* Filters and Actions */}
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          <div className="relative flex-1 w-full">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-center gap-4">
+          <div className="relative flex-1 w-full sm:basis-full lg:basis-auto">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search leads by name, email, phone, company..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") applyFilters();
+              }}
               className="pl-10 w-full rounded-lg border"
             />
           </div>
 
-          <Select
-            value={status}
-            onValueChange={(value) => setStatus(value as typeof status)}
+          <MultiSelectFilter
+            allLabel="All Status"
+            options={leadStatusChoices().map((s) => ({
+              value: s,
+              label: LEAD_STATUS_LABEL[s],
+              separatorBefore: s === LEAD_OUTCOMES[0],
+            }))}
+            selected={status}
+            onChange={setStatus}
+            className="w-full sm:w-[180px]"
+          />
+
+          <MultiSelectFilter
+            allLabel="All Sources"
+            options={sources.map(({ source, count }) => ({ value: source, label: source, count }))}
+            selected={sourceFilter}
+            onChange={setSourceFilter}
+            className="w-full sm:w-[220px]"
+            contentClassName="max-w-[min(90vw,420px)]"
+          />
+
+          <MultiSelectFilter
+            allLabel="All Pages"
+            options={pages.map(({ page, count }) => ({ value: page, label: page, count }))}
+            selected={pageFilter}
+            onChange={setPageFilter}
+            className="w-full sm:w-[220px]"
+            contentClassName="max-w-[min(90vw,420px)]"
+          />
+
+          {/* Phones: Apply and Add New share one row. */}
+          <div className="flex w-full gap-3 sm:w-auto sm:gap-4">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={applyFilters}
+            disabled={loading && !draftChanged}
+            className="relative flex-1 sm:flex-none"
+            title={draftChanged ? "Apply the selected filters" : "Refresh the list"}
           >
-            <SelectTrigger className="w-full sm:w-[180px] rounded-lg border">
-              <SelectValue placeholder="All Status" />
-            </SelectTrigger>
-            <SelectContent className="">
-              <SelectItem value="all" className="">
-                All Status
-              </SelectItem>
-              {leadStatusChoices(status).map((s) => (
-                <Fragment key={s}>
-                  {s === LEAD_OUTCOMES[0] && <SelectSeparator />}
-                  <SelectItem value={s}>{LEAD_STATUS_LABEL[s]}</SelectItem>
-                </Fragment>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={sourceFilter} onValueChange={setSourceFilter}>
-            <SelectTrigger className="w-full sm:w-[220px] rounded-lg border" title={sourceFilter === "all" ? undefined : sourceFilter}>
-              <SelectValue placeholder="All Sources" />
-            </SelectTrigger>
-            <SelectContent className="max-w-[min(90vw,420px)]">
-              <SelectItem value="all">All Sources</SelectItem>
-              {sources.map(({ source, count }) => (
-                <SelectItem key={source} value={source}>
-                  <span className="truncate">{source}</span>
-                  <span className="ml-1 text-muted-foreground">({count})</span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <Select value={pageFilter} onValueChange={setPageFilter}>
-            <SelectTrigger className="w-full sm:w-[220px] rounded-lg border" title={pageFilter === "all" ? undefined : pageFilter}>
-              <SelectValue placeholder="All Pages" />
-            </SelectTrigger>
-            <SelectContent className="max-w-[min(90vw,420px)]">
-              <SelectItem value="all">All Pages</SelectItem>
-              {pages.map(({ page, count }) => (
-                <SelectItem key={page} value={page}>
-                  <span className="truncate">{page}</span>
-                  <span className="ml-1 text-muted-foreground">({count})</span>
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <SlidersHorizontal className="h-4 w-4 mr-2" />
+            Apply
+            {draftChanged && (
+              <span
+                className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-background"
+                aria-label="Filters not applied yet"
+              />
+            )}
+          </Button>
 
           {canManage && (
           <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
             <DialogTrigger asChild>
-              <Button className="w-full sm:w-auto">
+              <Button className="flex-1 sm:flex-none">
                 <Plus className="h-4 w-4 mr-2" />
                 Add New
               </Button>
@@ -549,6 +566,7 @@ function LeadsPageContent() {
             </DialogContent>
           </Dialog>
           )}
+          </div>
         </div>
 
         {/* Leads Table — 5 columns with capped widths so it fits without
@@ -706,7 +724,7 @@ function LeadsPageContent() {
               ) : (
                 <TableRow className="hover:bg-transparent">
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                    {debouncedSearch || pagePath || status !== "all" || sourceFilter !== "all" || pageFilter !== "all"
+                    {hasActiveFilters
                       ? "No leads found matching your filters"
                       : "No leads found"}
                   </TableCell>
@@ -793,7 +811,7 @@ function LeadsPageContent() {
             })
           ) : (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              {debouncedSearch || pagePath || status !== "all" || sourceFilter !== "all" || pageFilter !== "all"
+              {hasActiveFilters
                 ? "No leads found matching your filters"
                 : "No leads found"}
             </p>
@@ -846,74 +864,17 @@ function LeadsPageContent() {
           </SheetContent>
         </Sheet>
 
-        {/* Pagination */}
-        {!loading && pagination.totalPages > 1 && (
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-lg border bg-card p-4">
-            <div className="text-sm text-muted-foreground">
-              Showing {((pagination.currentPage - 1) * pagination.limit) + 1} to{" "}
-              {Math.min(pagination.currentPage * pagination.limit, pagination.totalCount)} of{" "}
-              {pagination.totalCount} leads
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fetchLeads(pagination.currentPage - 1)}
-                disabled={!pagination.hasPrevPage}
-                className="disabled:opacity-50"
-              >
-                <ChevronLeft className="h-4 w-4 mr-1" />
-                Previous
-              </Button>
-              <div className="flex items-center gap-1">
-                {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
-                  let pageNum;
-                  if (pagination.totalPages <= 5) {
-                    pageNum = i + 1;
-                  } else if (pagination.currentPage <= 3) {
-                    pageNum = i + 1;
-                  } else if (pagination.currentPage >= pagination.totalPages - 2) {
-                    pageNum = pagination.totalPages - 4 + i;
-                  } else {
-                    pageNum = pagination.currentPage - 2 + i;
-                  }
-                  return (
-                    <Button
-                      key={pageNum}
-                      variant={pagination.currentPage === pageNum ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => fetchLeads(pageNum)}
-                      className={
-                        pagination.currentPage === pageNum
-                          ? ""
-                          : ""
-                      }
-                    >
-                      {pageNum}
-                    </Button>
-                  );
-                })}
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => fetchLeads(pagination.currentPage + 1)}
-                disabled={!pagination.hasNextPage}
-                className="disabled:opacity-50"
-              >
-                Next
-                <ChevronRight className="h-4 w-4 ml-1" />
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Summary */}
-        {!loading && filteredLeads.length > 0 && (
-          <div className="text-sm text-muted-foreground">
-            Showing {filteredLeads.length} of {pagination.totalCount} leads
-            {debouncedSearch && " (filtered by search)"}
-          </div>
+        {/* Pagination (the count line shows even with a single page) */}
+        {!loading && (
+          <Pagination
+            currentPage={pagination.currentPage}
+            totalPages={pagination.totalPages}
+            totalCount={pagination.totalCount}
+            limit={pagination.limit}
+            onPageChange={fetchLeads}
+            itemLabel="leads"
+            note={applied.search ? " (filtered by search)" : undefined}
+          />
         )}
       </div>
     </div>
