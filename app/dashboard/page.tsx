@@ -359,7 +359,7 @@ function AttentionPanel({ data }: { data: DashboardData }) {
       <h2 className="mb-2 text-[13px] font-medium text-muted-foreground">Needs your attention</h2>
       <div
         className={cn(
-          "grid grid-cols-1 divide-y overflow-hidden rounded-lg border bg-card sm:divide-x sm:divide-y-0",
+          "grid grid-cols-1 divide-y divide-[#f3dcc4] overflow-hidden rounded-xl border border-[#f3dcc4] bg-linear-to-br from-[#fff8f0] to-[#fdf0e2] shadow-[0_1px_2px_rgb(28_25_23/0.04),0_6px_20px_-10px_rgb(217_113_47/0.25)] sm:divide-x sm:divide-y-0 dark:divide-border dark:rounded-lg dark:border-border dark:bg-card dark:bg-none dark:shadow-none",
           items.length === 2 && "sm:grid-cols-2",
           items.length === 3 && "sm:grid-cols-3",
         )}
@@ -368,7 +368,7 @@ function AttentionPanel({ data }: { data: DashboardData }) {
           <Link
             key={label}
             href={href}
-            className="group flex flex-col gap-3 p-5 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-hidden"
+            className="group flex flex-col gap-3 p-5 transition-colors hover:bg-white/50 focus-visible:bg-white/50 focus-visible:outline-hidden dark:hover:bg-muted/60 dark:focus-visible:bg-muted/60"
           >
             <span className="flex items-center gap-2 text-[13px] font-medium text-foreground-light">
               <Icon className="size-4 text-muted-foreground" />

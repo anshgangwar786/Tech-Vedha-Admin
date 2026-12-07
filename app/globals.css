@@ -53,60 +53,61 @@
 }
 
 /* Two themes:
-   - Light (:root)  = RegisterKaro: white surfaces, navy text, orange accent.
+   - Light (:root)  = A&J warm: cream page, white cards, stone text, burnt-orange accent.
    - Dark  (.dark)  = Supabase: near-black greys, green accent (default).
    next-themes sets the class on <html>. Always use tokens (bg-card,
    border-border, text-muted-foreground, text-brand-link…), never raw colours. */
 :root {
   --radius: 0.375rem;
 
-  --background: #ffffff;
-  --foreground: #1e293b; /* navy headings/body */
-  --foreground-light: #475569;
-  --muted-foreground: #64748b;
+  /* Light = A&J warm: stone neutrals, cream page, burnt-orange accent */
+  --background: #f7f5f2; /* warm off-white page */
+  --foreground: #1c1917; /* stone-900 */
+  --foreground-light: #44403c;
+  --muted-foreground: #78716c;
 
   --card: #ffffff;
-  --card-foreground: #1e293b;
+  --card-foreground: #1c1917;
   --popover: #ffffff;
-  --popover-foreground: #1e293b;
+  --popover-foreground: #1c1917;
 
-  --secondary: #f1f5f9;
-  --secondary-foreground: #1e293b;
-  --muted: #f8fafc;
-  --accent: #fff4e6; /* soft orange hover tint */
-  --accent-foreground: #1e293b;
+  --secondary: #f3f0eb;
+  --secondary-foreground: #1c1917;
+  --muted: #f7f4ef;
+  --accent: #fbefe4; /* soft peach hover tint */
+  --accent-foreground: #1c1917;
 
-  --border: #e5e7eb;
-  --border-strong: #fcd9b0; /* orange-tinted control border */
-  --input: #e2e8f0;
+  --border: #ebe6df;
+  --border-strong: #f1cfae; /* orange-tinted control border */
+  --input: #e4ded6;
 
-  --brand: #f28c28; /* RegisterKaro orange */
-  --brand-link: #e07a10;
-  --primary: #f28c28;
+  --brand: #e07b39; /* burnt orange */
+  --brand-link: #c8622a;
+  --primary: #e07b39;
   --primary-foreground: #ffffff;
-  --primary-border: #e07a10;
-  --ring: rgb(242 140 40 / 40%);
+  --primary-border: #c8622a;
+  --ring: rgb(224 123 57 / 40%);
 
   --destructive: #dc2626;
-  --warning: #d97706;
+  --warning: #c2680c;
   --success: #16a34a;
 
-  --chart-1: #f28c28;
+  --chart-1: #e07b39;
   --chart-2: #3b82f6;
   --chart-3: #16a34a;
   --chart-4: #dc2626;
-  --chart-5: #94a3b8;
+  --chart-5: #a8a29e;
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #334155;
-  --sidebar-primary: #f28c28;
+  --sidebar: #fcfbf9;
+  --sidebar-foreground: #44403c;
+  --sidebar-primary: #e07b39;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #fff4e6;
-  --sidebar-accent-foreground: #1e293b;
-  --sidebar-active: #f28c28; /* solid orange active nav item */
+  --sidebar-accent: #f5efe8;
+  --sidebar-accent-foreground: #1c1917;
+  --sidebar-active: #e07b39; /* orange active nav item (gradient below) */
   --sidebar-active-foreground: #ffffff;
-  --sidebar-border: #e5e7eb;
-  --sidebar-ring: rgb(242 140 40 / 40%);
+  --sidebar-border: #ebe6df;
+  --sidebar-ring: rgb(224 123 57 / 40%);
 }
 
 .dark {
@@ -210,4 +211,14 @@ input::selection,
 textarea::selection {
   background-color: color-mix(in oklab, var(--brand) 30%, transparent);
   color: var(--foreground);
+}
+
+/* Light-only: A&J gradient pill for the active sidebar item. Dark untouched. */
+html:not(.dark) [data-sidebar="menu-button"][data-active="true"],
+html:not(.dark) [data-sidebar="menu-sub-button"][data-active="true"] {
+  background-image: linear-gradient(180deg, #ee9f63 0%, #d9712f 100%);
+  box-shadow:
+    0 6px 14px -4px rgb(217 113 47 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 18%);
+  border-radius: 0.5rem;
 }
