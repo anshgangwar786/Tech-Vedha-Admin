@@ -11,7 +11,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { RevalidateButton } from "@/components/common/RevalidateButton";
 import { jmtSitePageTags } from "@/app/lib/utils/cacheTags";
-import { ExternalLink, Eye, RotateCcw } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, ExternalLink, Eye, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ContentEditor from "@/components/site-page-editor/ContentEditor";
 import { addedServiceSlugOf, getSitePageDefinition, isSitePageKey } from "@/app/lib/content/site-pages";
@@ -199,69 +199,84 @@ export default function SitePageEditorView({ pageKey: key, part }: { pageKey: st
   const allOpen = sectionKeys.every((k) => open[k]);
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6">
-      <div className="mx-auto max-w-5xl space-y-4">
-        {/* Header — sticky so Save is always reachable on this long form */}
-        <div className="sticky top-14 z-20 -mx-4 mb-2 flex flex-col gap-2 border-b border-border bg-background/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-6 sm:py-4 md:top-0">
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 truncate text-xl font-bold text-foreground sm:text-2xl">
-              {Icon && <Icon className="h-5 w-5 shrink-0 text-muted-foreground sm:h-6 sm:w-6" />}
-              {title}
-            </h1>
-            <p className="truncate text-xs text-muted-foreground sm:text-sm">
-              {dirty ? (
-                <span className="text-warning">Unsaved changes</span>
-              ) : partConfig ? (
-                partConfig.description
-              ) : exists && updatedAt ? (
-                `Last saved ${new Date(updatedAt).toLocaleString()}`
-              ) : (
-                page.path
-              )}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 max-sm:[&>*]:h-8 max-sm:[&>*]:px-3">
-            <Button
-              variant="ghost"
-              onClick={() => setOpen(Object.fromEntries(sectionKeys.map((k) => [k, !allOpen])))}
-              className="text-foreground-light hover:bg-muted/50 hover:text-foreground"
-            >
-              {allOpen ? "Collapse all" : "Expand all"}
-            </Button>
-            {/* The page with the unsaved edits — nothing is published until Save */}
-            <Button
-              variant="outline"
-              onClick={openPreview}
-              disabled={previewOpening || content === null || Boolean(loadError)}
-              aria-label="Preview unsaved changes"
-              title="Open this page with your unsaved changes (not published)"
-            >
-              <Eye className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">{previewOpening ? "Opening..." : "Preview"}</span>
-            </Button>
-            <Button asChild variant="outline">
-              <a href={liveUrl} target="_blank" rel="noopener noreferrer" aria-label="View live">
-                <ExternalLink className="h-4 w-4 sm:mr-2" />
-                <span className="hidden sm:inline">View live</span>
-              </a>
-            </Button>
-            {dirty && (
+    <div className="min-h-screen bg-background">
+      {/* Header — full-bleed and sticky so Save is always reachable on this long form.
+          Container queries (not viewport breakpoints) so it adapts to the real width
+          whether the sidebar is open, collapsed or hidden. */}
+      <header className="sticky top-14 z-20 border-b border-border bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/75 md:top-0">
+        <div className="@container mx-auto max-w-5xl px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-6">
+            <div className="min-w-0 flex-1">
+              <h1 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                {Icon && <Icon className="size-5 shrink-0 text-muted-foreground sm:size-6" />}
+                <span className="truncate">{title}</span>
+              </h1>
+              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                {dirty ? (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-warning">
+                    <span className="size-1.5 rounded-full bg-warning" aria-hidden />
+                    Unsaved changes
+                  </span>
+                ) : partConfig ? (
+                  partConfig.description
+                ) : exists && updatedAt ? (
+                  `Last saved ${new Date(updatedAt).toLocaleString()}`
+                ) : (
+                  page.path
+                )}
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {/* The page with the unsaved edits — nothing is published until Save */}
               <Button
                 variant="outline"
-                onClick={() => {
-                  if (window.confirm("Discard your unsaved changes?")) setContent(JSON.parse(saved));
-                }}
+                onClick={openPreview}
+                disabled={previewOpening || content === null || Boolean(loadError)}
+                aria-label="Preview unsaved changes"
+                title="Open this page with your unsaved changes (not published)"
+                className="@max-4xl:size-8 @max-4xl:px-0"
               >
-                Discard
+                <Eye />
+                <span className="hidden @4xl:inline">{previewOpening ? "Opening..." : "Preview"}</span>
               </Button>
-            )}
-            <RevalidateButton label={title} tags={jmtSitePageTags(key)} />
-            <Button onClick={save} disabled={saveDisabled} className="ml-auto px-6 sm:ml-0">
-              {saveLabel}
-            </Button>
+              <Button asChild variant="outline" className="@max-4xl:size-8 @max-4xl:px-0">
+                <a href={liveUrl} target="_blank" rel="noopener noreferrer" aria-label="View live" title="Open the published page">
+                  <ExternalLink />
+                  <span className="hidden @4xl:inline">View live</span>
+                </a>
+              </Button>
+              <RevalidateButton
+                label={title}
+                tags={jmtSitePageTags(key)}
+                labelClassName="hidden @4xl:inline"
+                className="@max-4xl:size-8 @max-4xl:px-0"
+              />
+
+              <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+
+              <div className="ml-auto flex items-center gap-2 @2xl:ml-0">
+                {dirty && (
+                  <Button
+                    variant="ghost"
+                    className="text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      if (window.confirm("Discard your unsaved changes?")) setContent(JSON.parse(saved));
+                    }}
+                  >
+                    Discard
+                  </Button>
+                )}
+                <Button onClick={save} disabled={saveDisabled} className="min-w-28 px-4">
+                  {saveLabel}
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
+      </header>
 
+      <div className="mx-auto max-w-5xl space-y-4 p-4 sm:p-6">
         {loadError && (
           <div className="flex flex-col gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
             <p>
@@ -323,32 +338,42 @@ export default function SitePageEditorView({ pageKey: key, part }: { pageKey: st
 
         {content && (
           <>
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
-              <div role="tablist" aria-label="Editor view" className="inline-flex w-fit rounded-lg border border-border bg-muted/40 p-1">
-                {(
-                  [
-                    ["content", "Page content"],
-                    ["images", "Images"],
-                  ] as const
-                ).map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === value}
-                    onClick={() => setView(value)}
-                    className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-                      view === value ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div role="tablist" aria-label="Editor view" className="inline-flex rounded-lg border border-border bg-muted/40 p-1">
+                  {(
+                    [
+                      ["content", "Page content"],
+                      ["images", "Images"],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="tab"
+                      aria-selected={view === value}
+                      onClick={() => setView(value)}
+                      className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors sm:px-4 ${
+                        view === value ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <Button
+                  variant="ghost"
+                  onClick={() => setOpen(Object.fromEntries(sectionKeys.map((k) => [k, !allOpen])))}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  {allOpen ? <ChevronsDownUp /> : <ChevronsUpDown />}
+                  {allOpen ? "Collapse all" : "Expand all"}
+                </Button>
               </div>
-              <h2 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <h2 className="px-1 text-xs text-muted-foreground sm:text-sm">
                 {view === "images"
-                  ? "Every image on this page — upload or pick from the Media Library, section by section"
-                  : "Page sections — same order as the website, top to bottom"}
+                  ? "Every image on this page — upload or pick from the Media Library, section by section."
+                  : "Sections appear in the same order as on the website, top to bottom."}
               </h2>
             </div>
             <ContentEditor
